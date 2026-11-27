@@ -1,0 +1,228 @@
+{
+  "model": "UniMERNet Base",
+  "source": {
+    "repository": "wanderkid/unimernet_base",
+    "revision": "af898d48ebb1765cd3511d88f5d5f7c92279c731",
+    "checkpoint": "pytorch_model.pth",
+    "sha256": "16cd0891233cfee3c11215a7b87306f160f7e7f3f52091a6253751c149a8c180",
+    "url": "https://huggingface.co/wanderkid/unimernet_base/tree/af898d48ebb1765cd3511d88f5d5f7c92279c731",
+    "license": "Apache-2.0"
+  },
+  "parameters": 325073896,
+  "opset": 17,
+  "inference": {
+    "pixels": [
+      1,
+      1,
+      192,
+      672
+    ],
+    "memory": [
+      1,
+      126,
+      1024
+    ],
+    "past_keys": [
+      8,
+      1,
+      16,
+      "prefix",
+      32
+    ],
+    "past_values": [
+      8,
+      1,
+      16,
+      "prefix",
+      64
+    ],
+    "start_token": 0,
+    "end_token": 2,
+    "maximum_tokens": 512,
+    "preprocessing": "grayscale; contrast-based margin crop; single bilinear resize to fit; centered black padding; mean 0.7931, standard deviation 0.1738",
+    "decoding": "greedy; each decoder step consumes one token and carries the self-attention cache"
+  },
+  "quantization": {
+    "weights": "QInt8",
+    "operations": [
+      "MatMul",
+      "Gather"
+    ],
+    "convolutions": "FP32"
+  },
+  "artifacts": [
+    {
+      "file_name": "unimernet-base-decoder-int8.onnx",
+      "bytes": 222430140,
+      "sha256": "9acc9f8fa8856bd9de6835c32b93983ac29bd2603f23eac182661f452ba5e218"
+    },
+    {
+      "file_name": "unimernet-base-encoder-int8.onnx",
+      "bytes": 107799626,
+      "sha256": "fdef71244c267e49e358d8c82ac417ffa8ec0ef39c897454a7fd867232c3edb4"
+    },
+    {
+      "file_name": "unimernet-base-tokenizer.json",
+      "bytes": 2140013,
+      "sha256": "02c318d9cfa95bf323371762b8f838a82709530274d36dba6eca880f0add6cc4"
+    }
+  ],
+  "suggested_release_tag": "models-unimernet-base-v1",
+  "release_status": "Prepared locally for user upload; not wired into the application model catalog",
+  "export_toolchain": {
+    "python": "3.12.13",
+    "torch": "2.8.0+cpu",
+    "unimernet": "0.2.3",
+    "onnx": "1.19.0",
+    "onnxruntime": "1.27.0",
+    "transformers": "4.42.4",
+    "torchvision": "0.23.0+cpu",
+    "numpy": "1.26.4",
+    "Pillow": "13.0.0",
+    "cairosvg": "2.8.2",
+    "tokenizers": "0.19.1",
+    "scripts": {
+      "CheckOnnx.java": "076f3bbfbddaaaff23b7ae9785e330ee7d6cf76350cf4c846337f4c973950e94",
+      "export_unimernet.py": "8fc0e59ff9ccdad4221454ababee9b4ec26b53fcd24fd19778ad639be68b546e",
+      "generate_fixtures.py": "425e332d47a27402e318aa3eb8c2208e184ab86532e9d196d91f630ecc4dc5a6",
+      "prepare_release.py": "dc7fc3373da0ad80f2cbd38a0a559e4c7b01884dd8ddc9a17467cce6a0d4bff8",
+      "recognize.py": "1f558e3282b2886d06772bf60ecf6101fb773b67bc7cbde2bc0984f8378c1ba4",
+      "requirements.txt": "fb8e6616b4435cbf1cff8ed99bb3d83b4c49121dc3962e066aa17521ef8e4093",
+      "source.json": "d0a1de8c3b31624c2a93b746fc1bee858278738a6889ef1fb9ce2f4b09a6d167",
+      "validate_unimernet.py": "f52d1b88c8b9cd94ffe78b9ad82cffff570f4eea22c14971aa855fd1b00ad1b1"
+    }
+  },
+  "validation": {
+    "fixtures": 264,
+    "fp32_matches_pytorch": 264,
+    "int8_matches_pytorch": 224,
+    "accuracy_by_stem": {
+      "3": {
+        "pytorch": {
+          "correct": 43,
+          "total": 88,
+          "mean_token_similarity": 0.7888858826358827
+        },
+        "fp32": {
+          "correct": 43,
+          "total": 88,
+          "mean_token_similarity": 0.7888858826358827
+        },
+        "int8": {
+          "correct": 42,
+          "total": 88,
+          "mean_token_similarity": 0.787262506012506
+        }
+      },
+      "4": {
+        "pytorch": {
+          "correct": 44,
+          "total": 88,
+          "mean_token_similarity": 0.7905092592592592
+        },
+        "fp32": {
+          "correct": 44,
+          "total": 88,
+          "mean_token_similarity": 0.7905092592592592
+        },
+        "int8": {
+          "correct": 44,
+          "total": 88,
+          "mean_token_similarity": 0.7909301346801346
+        }
+      },
+      "6": {
+        "pytorch": {
+          "correct": 37,
+          "total": 88,
+          "mean_token_similarity": 0.8075547138047138
+        },
+        "fp32": {
+          "correct": 37,
+          "total": 88,
+          "mean_token_similarity": 0.8075547138047138
+        },
+        "int8": {
+          "correct": 37,
+          "total": 88,
+          "mean_token_similarity": 0.8075547138047138
+        }
+      }
+    },
+    "numeric_cache_prefix_lengths": [
+      0,
+      1,
+      2,
+      126,
+      127,
+      511
+    ],
+    "onnx_checker": "Both FP32 and INT8 graphs passed full_check during export/quantization",
+    "jvm_runtime": "Both variants passed handwritten formula inference through ONNX Runtime Java 1.27.0",
+    "median_seconds_4_cpu_threads": {
+      "pytorch": 1.020114613998885,
+      "fp32": 0.7959741494996706,
+      "int8": 0.30677568699684343
+    },
+    "scope": "Eight handwritten expressions at three stems and eleven perturbations; a conversion regression corpus, not a representative accuracy benchmark."
+  },
+  "fp32_reference_artifacts": [
+    {
+      "file_name": "unimernet-base-encoder.onnx",
+      "bytes": 416160500,
+      "sha256": "703d069470e520d5b1a415a48fd5f9b714f0573407fd7965a9f71d8940213b3c"
+    },
+    {
+      "file_name": "unimernet-base-decoder.onnx",
+      "bytes": 886486680,
+      "sha256": "dc7489dfb83ef6c8422d3a685eccbf0eef7ad9357630aec69cf123b637d96b74"
+    }
+  ],
+  "supporting_artifacts": [
+    {
+      "file_name": "LICENSE",
+      "bytes": 11342,
+      "sha256": "974f8af8e77f0e7b3149a75e8b7870407abf760ca449ce3d792b76691887c271"
+    },
+    {
+      "file_name": "NOTICE.txt",
+      "bytes": 828,
+      "sha256": "37f030c4cf174823b772167514a386a04e60a9167093d3d45b2a967a786ce07a"
+    },
+    {
+      "file_name": "SOURCE_MODEL_CARD.md",
+      "bytes": 1062,
+      "sha256": "98c590027328b9fc2bcffce05ce7e65b51a1116bc44258bffe97f6eff6a9abc3"
+    },
+    {
+      "file_name": "accuracy.json",
+      "bytes": 10479,
+      "sha256": "b0ef1a457edb156930c436024dc76c32614cbf0a8d8b6a7c97538431bba8d451"
+    },
+    {
+      "file_name": "desktop-cpu-smoke.json",
+      "bytes": 441,
+      "sha256": "f72f26f4ea5a59fadb21fced1914bbd6c1065dabd3c3b1a51c30c4e67da60092"
+    },
+    {
+      "file_name": "jvm-validation.json",
+      "bytes": 131,
+      "sha256": "ab7e80f3a70449ccd95ce667107b475ebc3bfd28d0fa4371fd85b431bcbe967b"
+    },
+    {
+      "file_name": "requirements-frozen.txt",
+      "bytes": 1583,
+      "sha256": "2e7d7e69e5e9d5565f112d4fd04fd2ed7bb9a5f11fe8e62a7c3f217be051a61b"
+    },
+    {
+      "file_name": "source.json",
+      "bytes": 887,
+      "sha256": "d0a1de8c3b31624c2a93b746fc1bee858278738a6889ef1fb9ce2f4b09a6d167"
+    },
+    {
+      "file_name": "validation.json",
+      "bytes": 505262,
+      "sha256": "ffc6661360be84d23c7e335bcfb8e3d2882597c7cc6050718014ef034304761c"
+    }
+  ]
+}

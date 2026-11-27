@@ -173,6 +173,20 @@ env/bin/python speed_ratio.py --tiny <dir with unimernet-tiny-*-int8.onnx> \
   --small <dir with unimernet-small-*-int8.onnx> --steps 0 12 24 48 --threads 4
 ```
 
+## UniMERNet Base prepared separately, 2026-11-27
+
+[`unimernet/README.md`](unimernet/README.md) has the source pins, release packaging, inference
+command and complete results. The standalone INT8 package is in the gitignored
+`app/src/debug/assets/ai/dev/unimernet-base-v1/`. It is 332 MB including its tokenizer, prepared
+for `models-unimernet-base-v1`. It is bundled in debug builds; the app's recognition model list
+and release assets are unchanged. The `.model-preparation/` directory can be deleted after
+preparation. No GitHub publication was performed during preparation.
+
+FP32 matched PyTorch on 264/264 fixtures; INT8 matched on 224/264. At stem 4 both score 44/88
+exact, versus small's 77/88 on the identical fixture set. Most INT8 differences are alternate
+incorrect readings; one correct answer is lost at stem 3. The larger base checkpoint is not an
+accuracy upgrade on this hand under the existing preprocessing.
+
 ## Scoring
 
 `compare.score` is token edit similarity after normalising what cannot change the formula:

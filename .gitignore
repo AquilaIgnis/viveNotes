@@ -20,6 +20,7 @@ converter/
 *.vive
 mytrash/
 todo.txt
+.model-preparation
 
 #python
 .venv
@@ -28,6 +29,8 @@ todo.txt
 
 # Models
 app/src/debug/assets/ai/dev/*.onnx
+app/src/debug/assets/ai/dev/unimernet-base-v1/
+.model-preparation/
 
 #jsc
 **secret**

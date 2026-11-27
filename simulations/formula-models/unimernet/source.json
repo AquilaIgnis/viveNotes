@@ -1,0 +1,16 @@
+{
+  "repository": "wanderkid/unimernet_base",
+  "revision": "af898d48ebb1765cd3511d88f5d5f7c92279c731",
+  "checkpoint": "pytorch_model.pth",
+  "license": "Apache-2.0",
+  "project_revision": "5a2c80d96b1d2dba447ff18d873e5fb73ba03c35",
+  "files": {
+    "pytorch_model.pth": "16cd0891233cfee3c11215a7b87306f160f7e7f3f52091a6253751c149a8c180",
+    "config.json": "b5f609df71c3aefd53c1dc3f23530316492d166a760e090e4e37d23636739027",
+    "preprocessor_config.json": "d06c4b87fd6aa74b8b2cdbc4361227d8073ce37e8cfe9e6442802d0bee64da03",
+    "tokenizer.json": "02c318d9cfa95bf323371762b8f838a82709530274d36dba6eca880f0add6cc4",
+    "tokenizer_config.json": "fd4d94f8b9dbb7deeb3a3ef084ca0e16c43d45774a180730b7e9cfd6359a074b",
+    "README.md": "98c590027328b9fc2bcffce05ce7e65b51a1116bc44258bffe97f6eff6a9abc3",
+    "LICENSE": "974f8af8e77f0e7b3149a75e8b7870407abf760ca449ce3d792b76691887c271"
+  }
+}

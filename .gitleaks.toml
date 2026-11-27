@@ -1,0 +1,15 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Public UniMERNet tokenizer SHA-256 digests in the source pins"
+condition = "AND"
+paths = ['''^simulations/formula-models/unimernet/source\.json$''']
+regexTarget = "secret"
+regexes = [
+    '''^02c318d9cfa95bf323371762b8f838a82709530274d36dba6eca880f0add6cc4$''',
+    '''^fd4d94f8b9dbb7deeb3a3ef084ca0e16c43d45774a180730b7e9cfd6359a074b$''',
+]
