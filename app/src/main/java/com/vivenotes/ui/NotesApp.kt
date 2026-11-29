@@ -2161,6 +2161,14 @@ private fun PageEditor(
         onCommand = viewModel::send,
         onCanvasMeasured = viewModel::onCanvasMeasured,
         strokes = strokes,
+        drawStrokes = {
+            // Do not expose another page's ink while the old editor is being replaced.
+            if (viewModel.uiState.value.selectedPageId == state.selectedPageId) {
+                viewModel.strokes.value
+            } else {
+                emptyList()
+            }
+        },
         inkReady = inkReady,
         // Rebuilt only when the pen actually changes, not on every recomposition: a Brush holds a
         // native handle, and the ribbon recomposes whenever the selection moves.

@@ -365,6 +365,7 @@ fun EditorPane(
      * transparent to touch, which is what the tap and zoom tests depend on.
      */
     strokes: List<PageStroke> = emptyList(),
+    drawStrokes: (() -> List<PageStroke>)? = null,
     /** True only after the final persisted erase/move replay for [pageId] has landed. */
     inkReady: Boolean = true,
     brush: Brush? = null,
@@ -1764,6 +1765,7 @@ fun EditorPane(
             // opens a text container.
             InkOverlay(
                 strokes = strokes,
+                drawStrokes = drawStrokes,
                 shapes = shapes,
                 images = images,
                 tables = tableBounds,

@@ -843,6 +843,55 @@ class InkOverlayTest {
         assertEquals("the eraser cut nothing", 0, inkPixels(224, 185, 236, 215))
     }
 
+    @Test
+    fun completedInkDrawsWithoutWaitingForTheComposedList() {
+        // Plain UI-thread storage: intentionally never update the composed strokes parameter.
+        // The finished callback must make the new list visible to the dry canvas itself.
+        var committed = emptyList<PageStroke>()
+        val finished = java.util.concurrent.atomic.AtomicBoolean()
+        val drawn = java.util.concurrent.atomic.AtomicBoolean()
+        compose.setContent {
+            ViveNotesTheme {
+                Box(Modifier.fillMaxSize().background(Color.White)) {
+                    InkOverlay(
+                        strokes = emptyList(),
+                        drawStrokes = {
+                            committed.also { if (it.isNotEmpty()) drawn.set(true) }
+                        },
+                        lassoGesture = remember { LassoGesture() },
+                        brush = InkCodec.brushFor(HighlighterSettings()),
+                        erasing = false,
+                        lassoing = false,
+                        shaping = null,
+                        eraser = EraserSettings(),
+                        allowFinger = true,
+                        pageToView = { Matrix() },
+                        onStrokeFinished = {
+                            committed = committed + PageStroke("finished", it)
+                            finished.set(true)
+                        },
+                        onPartialErase = {},
+                        onObjectErase = {},
+                        onMoveSelection = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onNodeWithTag(INK_OVERLAY_TAG).performTouchInput {
+                swipe(Offset(80f, 200f), Offset(350f, 200f), durationMillis = 300)
+            }
+            compose.waitUntil(timeoutMillis = 5_000) { finished.get() && drawn.get() }
+            assertTrue("the dry canvas did not draw the completed ink", inkPixels(100, 185, 330, 215) > 0)
+            compose.runOnIdle { assertEquals(1, committed.size) }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
     private fun setInkOnWhite(pageStrokes: List<PageStroke>) {
         compose.setContent {
             ViveNotesTheme {
