@@ -1,14 +1,14 @@
 # Export-time dependencies only. Install the CPU PyTorch wheels first:
 # uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0+cpu torchvision==0.23.0+cpu
-torch==2.8.0+cpu
+torch==2.13.0
 torchvision==0.23.0+cpu
 unimernet==0.2.3
-transformers==4.42.4
-onnx==1.19.0
+transformers==5.10.1
+onnx==1.22.0
 onnxruntime==1.27.0
 numpy==1.26.4
 pillow==13.0.0
 # datasets 2.14.4, required by unimernet, uses the older PyArrow extension API.
-pyarrow==16.1.0
+pyarrow==23.0.1
 pandas==2.2.3
-cairosvg==2.8.2
+cairosvg==2.9.1
