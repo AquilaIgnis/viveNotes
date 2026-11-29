@@ -2128,6 +2128,20 @@ private fun PageEditor(
     val palette = viewModel.palette.collectAsStateWithLifecycle()
     val accessibilityOn = rememberAccessibilityServiceOn()
     LaunchedEffect(accessibilityOn) { viewModel.setDescribingPage(accessibilityOn) }
+    // Keyed on the page alone: capturing all of `state` would hand the canvas a new lambda, and so
+    // a redraw of every visible stroke, on each uiState emission — a title keystroke, an autosave.
+    val composedPageId = state.selectedPageId
+    val drawStrokes = remember(viewModel, composedPageId) {
+        {
+            // While the view model has moved to another page and this composition has not caught
+            // up, its strokes belong to that other page.
+            if (viewModel.uiState.value.selectedPageId == composedPageId) {
+                viewModel.strokes.value
+            } else {
+                emptyList()
+            }
+        }
+    }
 
     EditorPane(
         title = state.title,
@@ -2161,14 +2175,7 @@ private fun PageEditor(
         onCommand = viewModel::send,
         onCanvasMeasured = viewModel::onCanvasMeasured,
         strokes = strokes,
-        drawStrokes = {
-            // Do not expose another page's ink while the old editor is being replaced.
-            if (viewModel.uiState.value.selectedPageId == state.selectedPageId) {
-                viewModel.strokes.value
-            } else {
-                emptyList()
-            }
-        },
+        drawStrokes = drawStrokes,
         inkReady = inkReady,
         // Rebuilt only when the pen actually changes, not on every recomposition: a Brush holds a
         // native handle, and the ribbon recomposes whenever the selection moves.
