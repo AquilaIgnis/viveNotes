@@ -9,7 +9,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.ViewGroup
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -196,6 +196,8 @@ internal fun InkOverlay(
     /** Page units (dp) to view pixels: scale by zoom and density, then subtract the scroll. */
     pageToView: () -> Matrix,
     onStrokeFinished: (Stroke) -> Unit,
+    /** Read the authoritative list in the draw pass, including strokes just handed off. */
+    drawStrokes: (() -> List<PageStroke>)? = null,
     /**
      * Whether the pen in hand turns a held, straight-enough stroke into a line —
      * `com.vivenotes.data.PenPreset.holdForStraightLine`.
@@ -274,6 +276,8 @@ internal fun InkOverlay(
     // Read inside callbacks that outlive the composition that created them.
     val currentBrush by rememberUpdatedState(brush)
     val currentStrokes by rememberUpdatedState(strokes)
+    val currentDrawStrokes by rememberUpdatedState(drawStrokes)
+    val dryInkDraw = remember { InkDrawInvalidator() }
     val currentErasing by rememberUpdatedState(erasing)
     val currentLassoing by rememberUpdatedState(lassoing)
     val currentLassoSettings by rememberUpdatedState(lassoSettings)
@@ -528,7 +532,7 @@ internal fun InkOverlay(
         // renders with the transform it was given when the stroke started, so it would not follow a
         // later scroll. Reading the transform here in the draw scope means scrolling re-runs this
         // lambda and nothing above it.
-        Canvas(Modifier.fillMaxSize()) {
+        Spacer(Modifier.fillMaxSize().inkCanvas(dryInkDraw) {
             // A pointerInteropFilter mutates gesture state outside Compose's pointer coroutine.
             // Reading this explicit revision in the draw phase guarantees every sample invalidates
             // the native canvas, including the free-form trace and the live move/resize preview.
@@ -560,7 +564,12 @@ internal fun InkOverlay(
                 // the renderer measures to pick a mesh detail level for the scale it is drawn at,
                 // not what moves it.
                 val strokeMatrix = Matrix()
-                (liveErasedStrokes ?: currentStrokes).forEach { pageStroke ->
+                // Still observe the composed list for all ordinary edits. For the wet-to-dry
+                // handoff, read the authoritative state directly rather than waiting for the
+                // StateFlow collector and another composition to deliver the same list.
+                val composedStrokes = currentStrokes
+                val dryStrokes = liveErasedStrokes ?: (currentDrawStrokes?.invoke() ?: composedStrokes)
+                dryStrokes.forEach { pageStroke ->
                     val moving = pageStroke.projectionKey in currentSelection?.projections.orEmpty()
                     // A stroke being dragged is exempt: the preview transform moves it, so where it
                     // sits now says nothing about where this frame will put it.
@@ -613,7 +622,7 @@ internal fun InkOverlay(
                     laser.draw(native, matrix, SystemClock.uptimeMillis(), laserPaint, renderer)
                 }
             }
-        }
+        })
 
         // Held for as long as the page is open, and never rebuilt when the tool changes.
         //
@@ -663,6 +672,8 @@ internal fun InkOverlay(
                                         strokes: Map<InProgressStrokeId, Stroke>,
                                     ) {
                                         strokes.values.forEach(currentOnFinished)
+                                        // Invalidate the dry canvas before removing the wet cohort.
+                                        dryInkDraw.invalidate()
                                         // Handed over, so the authoring view stops drawing
                                         // them. Held any longer and they would be drawn twice,
                                         // and would not follow a scroll.
