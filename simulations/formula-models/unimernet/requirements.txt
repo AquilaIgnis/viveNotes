@@ -3,7 +3,7 @@
 torch==2.8.0+cpu
 torchvision==0.23.0+cpu
 unimernet==0.2.3
-transformers==4.42.4
+transformers==5.10.1
 onnx==1.19.0
 onnxruntime==1.27.0
 numpy==1.26.4
