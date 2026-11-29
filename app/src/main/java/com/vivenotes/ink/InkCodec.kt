@@ -295,6 +295,23 @@ object InkCodec {
     )
 
     /**
+     * A stroke finished with [brushForCanvas], back in [pen]'s own colour for storage.
+     *
+     * The page ink is only how automatic ink looks on this canvas, and the dry painter re-derives it
+     * from the flag. What is stored stays the automatic pen's pure black or white: the selection's
+     * colour picker matches it against the palette, and a row whose flag is missing is recognised as
+     * automatic by that colour alone.
+     *
+     * [Stroke.copy] rebinds the existing mesh, so this costs an object, not a re-tessellation.
+     */
+    fun strokeForStorage(pen: PenPreset, stroke: Stroke): Stroke =
+        if (pen.colorFollowsTheme && stroke.brush.colorIntArgb != pen.colorArgb) {
+            stroke.copy(stroke.brush.copyWithColorIntArgb(pen.colorArgb))
+        } else {
+            stroke
+        }
+
+    /**
      * The brush the highlighter draws with.
      *
      * The colour is passed through with its alpha intact, because the stock highlighter is a plain

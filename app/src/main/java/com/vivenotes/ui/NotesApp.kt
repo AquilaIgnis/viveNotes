@@ -2257,7 +2257,11 @@ private fun PageEditor(
         eraser = eraser,
         allowFinger = allowFinger,
         hasClipboard = hasClipboard,
-        onStrokeFinished = viewModel::onStrokeFinished,
+        // The pen in hand drew it, so the pen in hand decides the colour it is stored in.
+        onStrokeFinished = { stroke ->
+            val pen = (tool as? DrawTool.Pen)?.let { pens.getOrNull(it.index) }
+            viewModel.onStrokeFinished(pen?.let { InkCodec.strokeForStorage(it, stroke) } ?: stroke)
+        },
         // Read off the pen in hand, not off a shared switch: this is a per-pen setting, so a
         // fine pen kept for handwriting and a thick one kept for ruling can answer differently.
         straightenOnHold = (tool as? DrawTool.Pen)

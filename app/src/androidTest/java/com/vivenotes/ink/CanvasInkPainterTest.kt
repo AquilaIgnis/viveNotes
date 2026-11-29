@@ -10,6 +10,7 @@ import com.vivenotes.data.AUTOMATIC_LIGHT
 import com.vivenotes.data.PenPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -58,6 +59,26 @@ class CanvasInkPainterTest {
             assertEquals(pageInk, wetBrush.colorIntArgb)
             assertEquals(wetBrush.colorIntArgb, dry.brush.colorIntArgb)
         }
+    }
+
+    @Test
+    fun automaticInkIsStoredInThePensOwnColourAndStillDriesInPageInk() {
+        val pen = PenPreset.starting(0)
+        val wetBrush = InkCodec.brushForCanvas(pen, canvasInk)
+        val finished = Stroke(brush = wetBrush, inputs = stroke(canvasInk).inputs)
+        val stored = InkCodec.strokeForStorage(pen, finished)
+        val dry = CanvasInkPainter(canvasInk).paint(
+            PageStroke("automatic", stored, colorFollowsTheme = true),
+        )
+        assertEquals(pen.colorArgb, stored.brush.colorIntArgb)
+        assertEquals(wetBrush.colorIntArgb, dry.brush.colorIntArgb)
+    }
+
+    @Test
+    fun chosenInkIsStoredAsDrawn() {
+        val pen = PenPreset(colorArgb = 0x66336699, colorFollowsTheme = false)
+        val finished = Stroke(brush = InkCodec.brushForCanvas(pen, canvasInk), inputs = stroke(0).inputs)
+        assertSame(finished, InkCodec.strokeForStorage(pen, finished))
     }
 
     @Test
