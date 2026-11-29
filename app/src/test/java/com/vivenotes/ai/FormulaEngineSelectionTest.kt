@@ -13,11 +13,12 @@ class FormulaEngineSelectionTest {
     private val uniMerNet = FormulaEngine.UniMerNetTiny
     private val small = FormulaEngine.UniMerNetSmall
     private val formulaNet = FormulaEngine.FormulaNetS
+    private val base = FormulaEngine.UniMerNetBase
 
     private fun toFetch(
         installed: Set<FormulaEngine>,
         deleted: Set<FormulaEngine> = emptySet(),
-        fit: SmallModelFit? = null,
+        fit: ModelFit? = null,
     ): List<FormulaEngine> = formulaEnginesToFetch(installed, deleted, fit)
 
     @Test
@@ -65,8 +66,8 @@ class FormulaEngineSelectionTest {
     /** Only a tablet measured to run UniMERNet-S smoothly fetches it unasked. */
     @Test
     fun onlyASmoothTabletFetchesTheSmallModel() {
-        assertEquals(listOf(small), toFetch(installed = setOf(uniMerNet), fit = SmallModelFit.Smooth))
-        SmallModelFit.entries.filter { it != SmallModelFit.Smooth }.forEach { fit ->
+        assertEquals(listOf(small), toFetch(installed = setOf(uniMerNet), fit = ModelFit.Smooth))
+        ModelFit.entries.filter { it != ModelFit.Smooth }.forEach { fit ->
             assertEquals(emptyList<FormulaEngine>(), toFetch(installed = setOf(uniMerNet), fit = fit))
         }
         assertEquals(emptyList<FormulaEngine>(), toFetch(installed = setOf(uniMerNet), fit = null))
@@ -77,11 +78,11 @@ class FormulaEngineSelectionTest {
     fun theSmallModelIsNotFetchedAgainOnceDeletedOrInstalled() {
         assertEquals(
             emptyList<FormulaEngine>(),
-            toFetch(installed = setOf(uniMerNet), deleted = setOf(small), fit = SmallModelFit.Smooth),
+            toFetch(installed = setOf(uniMerNet), deleted = setOf(small), fit = ModelFit.Smooth),
         )
         assertEquals(
             emptyList<FormulaEngine>(),
-            toFetch(installed = setOf(uniMerNet, small), fit = SmallModelFit.Smooth),
+            toFetch(installed = setOf(uniMerNet, small), fit = ModelFit.Smooth),
         )
     }
 
@@ -96,6 +97,31 @@ class FormulaEngineSelectionTest {
         assertEquals(
             uniMerNet,
             formulaEngineAfterDelete(selected = small, deleted = small, stillInstalled = setOf(uniMerNet, formulaNet)),
+        )
+    }
+
+    /** UniMERNet-B is never fetched unasked, so it is absent from every launch's list. */
+    @Test
+    fun theBaseModelIsNeverFetchedUnasked() {
+        (ModelFit.entries + null).forEach { fit ->
+            assertEquals(false, base in toFetch(installed = emptySet(), fit = fit))
+            assertEquals(false, base in toFetch(installed = setOf(uniMerNet, small), fit = fit))
+        }
+    }
+
+    /**
+     * UniMERNet-B is listed last, so installing it moves nobody off another model. It reads only
+     * when the user picks it, or when nothing else is installed.
+     */
+    @Test
+    fun anInstalledBaseModelReadsOnlyWhenChosenOrAlone() {
+        assertEquals(formulaNet, formulaEngineInUse(chosen = null, installed = setOf(formulaNet, base)))
+        assertEquals(small, formulaEngineInUse(chosen = null, installed = setOf(uniMerNet, small, base)))
+        assertEquals(base, formulaEngineInUse(chosen = base, installed = setOf(uniMerNet, base)))
+        assertEquals(base, formulaEngineInUse(chosen = null, installed = setOf(base)))
+        assertEquals(
+            uniMerNet,
+            formulaEngineAfterDelete(selected = base, deleted = base, stillInstalled = setOf(uniMerNet)),
         )
     }
 

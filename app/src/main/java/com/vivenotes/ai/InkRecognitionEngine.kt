@@ -116,7 +116,8 @@ class OnnxInkRecognitionEngine(
     override suspend fun recognizeFormula(image: Bitmap): FormulaRecognitionResult =
         when (val engine = formulaEngine()) {
             FormulaEngine.FormulaNetS -> recognizeWithFormulaNet(image)
-            FormulaEngine.UniMerNetTiny, FormulaEngine.UniMerNetSmall -> recognizeWithUniMerNet(image, engine)
+            FormulaEngine.UniMerNetTiny, FormulaEngine.UniMerNetSmall, FormulaEngine.UniMerNetBase ->
+                recognizeWithUniMerNet(image, engine)
         }
 
     /**
@@ -142,7 +143,8 @@ class OnnxInkRecognitionEngine(
     private suspend fun loadFormulaModel() {
         val kinds = when (val engine = formulaEngine()) {
             FormulaEngine.FormulaNetS -> listOf(ModelKind.Formula)
-            FormulaEngine.UniMerNetTiny, FormulaEngine.UniMerNetSmall -> uniMerNetGraphs(engine).toList()
+            FormulaEngine.UniMerNetTiny, FormulaEngine.UniMerNetSmall, FormulaEngine.UniMerNetBase ->
+                uniMerNetGraphs(engine).toList()
         }
         try {
             withContext(inferenceDispatcher) { everyLane { kinds.forEach { session(it) } } }
@@ -201,9 +203,9 @@ class OnnxInkRecognitionEngine(
      * result is closed only once the step after it has finished reading it.
      *
      * The cache shapes come from the graph, with its one dynamic axis, the prefix length, set to
-     * zero for the first step. Keys are half as wide as values in both decoders. That is also why
-     * UniMERNet-S needs no code of its own: its 768-wide memory and its cache come out of one step
-     * and go into the next without being looked at.
+     * zero for the first step. Keys are half as wide as values in every decoder. That is also why
+     * UniMERNet-S and -B need no code of their own: their 768- and 1024-wide memories and their
+     * caches come out of one step and go into the next without being looked at.
      */
     private fun decodeUniMerNet(pixels: FloatArray, engine: FormulaEngine): List<Long> {
         val (encoderKind, decoderKind) = uniMerNetGraphs(engine)
@@ -261,6 +263,7 @@ class OnnxInkRecognitionEngine(
     private fun uniMerNetGraphs(engine: FormulaEngine): Pair<ModelKind, ModelKind> = when (engine) {
         FormulaEngine.UniMerNetTiny -> ModelKind.UniMerNetTinyEncoder to ModelKind.UniMerNetTinyDecoder
         FormulaEngine.UniMerNetSmall -> ModelKind.UniMerNetSmallEncoder to ModelKind.UniMerNetSmallDecoder
+        FormulaEngine.UniMerNetBase -> ModelKind.UniMerNetBaseEncoder to ModelKind.UniMerNetBaseDecoder
         FormulaEngine.FormulaNetS -> error("FormulaNet-S is one graph, not a UniMERNet pair")
     }
 
@@ -469,6 +472,10 @@ class OnnxInkRecognitionEngine(
                     openUniMerNet(FormulaEngine.UniMerNetSmall, AiModelStore.UniMerNetFiles::encoder, options)
                 ModelKind.UniMerNetSmallDecoder ->
                     openUniMerNet(FormulaEngine.UniMerNetSmall, AiModelStore.UniMerNetFiles::decoder, options)
+                ModelKind.UniMerNetBaseEncoder ->
+                    openUniMerNet(FormulaEngine.UniMerNetBase, AiModelStore.UniMerNetFiles::encoder, options)
+                ModelKind.UniMerNetBaseDecoder ->
+                    openUniMerNet(FormulaEngine.UniMerNetBase, AiModelStore.UniMerNetFiles::decoder, options)
             }
         }
         sessions[kind] = opened
@@ -501,7 +508,7 @@ class OnnxInkRecognitionEngine(
     }
 
     /** The graphs that stay resident together — see [session]. */
-    private enum class ModelFamily { Ocr, FormulaNet, UniMerNetTiny, UniMerNetSmall }
+    private enum class ModelFamily { Ocr, FormulaNet, UniMerNetTiny, UniMerNetSmall, UniMerNetBase }
 
     private enum class ModelKind(val family: ModelFamily) {
         Text(ModelFamily.Ocr),
@@ -511,6 +518,8 @@ class OnnxInkRecognitionEngine(
         UniMerNetTinyDecoder(ModelFamily.UniMerNetTiny),
         UniMerNetSmallEncoder(ModelFamily.UniMerNetSmall),
         UniMerNetSmallDecoder(ModelFamily.UniMerNetSmall),
+        UniMerNetBaseEncoder(ModelFamily.UniMerNetBase),
+        UniMerNetBaseDecoder(ModelFamily.UniMerNetBase),
     }
 
     companion object {

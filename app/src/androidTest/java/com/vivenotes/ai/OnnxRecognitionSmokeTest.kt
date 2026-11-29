@@ -390,7 +390,7 @@ class OnnxRecognitionSmokeTest {
 
     /**
      * Logs the device's chip beside each installed UniMERNet's time for page two's formula: the
-     * median of three readings after a warm-up. `SmallModelFit` tiers chips by their cores without
+     * median of three readings after a warm-up. `ModelFit` tiers chips by their cores without
      * timing them, and this is how to check where a tablet really falls.
      */
     @Test
@@ -402,7 +402,7 @@ class OnnxRecognitionSmokeTest {
                 FormulaEngine.entries.none { state.formula(it) is AiModelInstallState.Verifying }
             }
         }
-        val engines = listOf(FormulaEngine.UniMerNetTiny, FormulaEngine.UniMerNetSmall)
+        val engines = FormulaEngine.entries.filter { it != FormulaEngine.FormulaNetS }
             .filter { models.state.value.formula(it) == AiModelInstallState.Installed }
         assumeTrue("no UniMERNet is installed on this device", engines.isNotEmpty())
 

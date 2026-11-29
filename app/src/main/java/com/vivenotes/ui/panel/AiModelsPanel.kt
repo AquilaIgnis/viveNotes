@@ -39,7 +39,7 @@ import com.vivenotes.ai.AiModelInstallState
 import com.vivenotes.ai.AiModelStore
 import com.vivenotes.ai.AiModelsState
 import com.vivenotes.ai.FormulaEngine
-import com.vivenotes.ai.SmallModelFit
+import com.vivenotes.ai.ModelFit
 import com.vivenotes.data.ImageTextProgress
 import com.vivenotes.data.InkTextProgress
 import com.vivenotes.ui.icons.MaterialSymbols
@@ -81,7 +81,7 @@ fun ColumnScope.AiModelsPanelContent(
             MathModelCard(
                 engine = engine,
                 install = install,
-                fit = if (engine == FormulaEngine.UniMerNetSmall) state.smallModelFit else null,
+                fit = state.fit(engine),
                 inUse = engine == state.formulaEngine && install == AiModelInstallState.Installed,
                 onDownload = { onDownloadFormula(engine) },
                 onDelete = { onDeleteFormula(engine) },
@@ -120,7 +120,7 @@ fun ColumnScope.AiModelsPanelContent(
  * Not installed, it offers Download, and while downloading it shows how far. Installed, it offers
  * Use and Delete. The model the Math button runs shows a checked "In use" in place of Use.
  *
- * [fit] is UniMERNet-S's alone, and null for the others or until it is measured. It colours the
+ * [fit] is UniMERNet-S's or -B's, and null for the others or until it is measured. It colours the
  * Download button: the ordinary primary for a tablet that runs the model well, the theme's warning
  * orange for one that would be slow, and disabled for one that cannot. Orange and disabled each come
  * with a line saying why, so the colour is never the only signal.
@@ -134,7 +134,7 @@ fun ColumnScope.AiModelsPanelContent(
 private fun MathModelCard(
     engine: FormulaEngine,
     install: AiModelInstallState,
-    fit: SmallModelFit?,
+    fit: ModelFit?,
     inUse: Boolean,
     onDownload: () -> Unit,
     onDelete: () -> Unit,
@@ -283,6 +283,7 @@ private val FormulaEngine.displayName: Int
         FormulaEngine.UniMerNetSmall -> R.string.ai_model_unimernet_small_name
         FormulaEngine.UniMerNetTiny -> R.string.ai_model_unimernet_name
         FormulaEngine.FormulaNetS -> R.string.ai_model_formulanet_name
+        FormulaEngine.UniMerNetBase -> R.string.ai_model_unimernet_base_name
     }
 
 /** What each is measurably better at — `simulations/formula-models`. */
@@ -292,6 +293,7 @@ private val FormulaEngine.strength: Int
         FormulaEngine.UniMerNetSmall -> R.string.ai_model_unimernet_small_strength
         FormulaEngine.UniMerNetTiny -> R.string.ai_model_unimernet_strength
         FormulaEngine.FormulaNetS -> R.string.ai_model_formulanet_strength
+        FormulaEngine.UniMerNetBase -> R.string.ai_model_unimernet_base_strength
     }
 
 @Composable
@@ -464,11 +466,11 @@ private fun InkTextProgress.summaryLine(pagesRead: Int): String = when {
 
 /** Why the Download below is orange or disabled; nothing when it is neither. */
 @Composable
-private fun FitNote(fit: SmallModelFit?) {
+private fun FitNote(fit: ModelFit?) {
     val note = when (fit) {
-        SmallModelFit.NotRecommended -> R.string.ai_model_fit_slow
-        SmallModelFit.Unsupported -> R.string.ai_model_fit_unsupported
-        SmallModelFit.Smooth, SmallModelFit.Good, null -> return
+        ModelFit.NotRecommended -> R.string.ai_model_fit_slow
+        ModelFit.Unsupported -> R.string.ai_model_fit_unsupported
+        ModelFit.Smooth, ModelFit.Good, null -> return
     }
     Text(
         text = stringResource(note),
@@ -482,13 +484,13 @@ private fun FitNote(fit: SmallModelFit?) {
 private fun DownloadButton(
     label: String,
     engine: FormulaEngine,
-    fit: SmallModelFit?,
+    fit: ModelFit?,
     onDownload: () -> Unit,
 ) {
     Button(
         onClick = onDownload,
-        enabled = fit != SmallModelFit.Unsupported,
-        colors = if (fit == SmallModelFit.NotRecommended) {
+        enabled = fit != ModelFit.Unsupported,
+        colors = if (fit == ModelFit.NotRecommended) {
             ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.tertiary,
                 contentColor = MaterialTheme.colorScheme.onTertiary,

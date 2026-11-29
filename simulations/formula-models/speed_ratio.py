@@ -52,6 +52,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--tiny", type=Path, required=True)
     parser.add_argument("--small", type=Path, required=True)
+    parser.add_argument("--base", type=Path, help="directory with unimernet-base-*-int8.onnx")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--repeats", type=int, default=7)
     parser.add_argument("--steps", type=int, nargs="+", default=[0, 24])
@@ -67,7 +68,15 @@ def main() -> None:
             arguments.small / "unimernet-small-decoder-int8.onnx",
             arguments.threads, steps, arguments.repeats,
         )
-        print(f"steps={steps:3d} tiny={tiny:8.1f} ms small={small:8.1f} ms ratio={small / tiny:.2f}")
+        line = f"steps={steps:3d} tiny={tiny:8.1f} ms small={small:8.1f} ms ratio={small / tiny:.2f}"
+        if arguments.base is not None:
+            base = measure(
+                arguments.base / "unimernet-base-encoder-int8.onnx",
+                arguments.base / "unimernet-base-decoder-int8.onnx",
+                arguments.threads, steps, arguments.repeats,
+            )
+            line += f" base={base:8.1f} ms base/small={base / small:.2f} base/tiny={base / tiny:.2f}"
+        print(line)
 
 
 if __name__ == "__main__":

@@ -239,6 +239,7 @@
     <string name="ai_model_unimernet_strength">Szybszy</string>
     <string name="ai_model_formulanet_strength">Odczytuje macierze</string>
     <string name="ai_model_unimernet_small_strength">Najdokładniejszy</string>
+    <string name="ai_model_unimernet_base_strength">Największy model</string>
     <string name="ai_model_fit_slow">Na tym tablecie może działać wolno</string>
     <string name="ai_model_fit_unsupported">Zbyt wymagający dla tego tabletu</string>
     <string name="ai_model_ocr_detail">Pismo odręczne i zdjęcia · 12,7 MB · wbudowany</string>

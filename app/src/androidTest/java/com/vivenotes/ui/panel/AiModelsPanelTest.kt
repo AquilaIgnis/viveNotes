@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.width
 import com.vivenotes.ai.AiModelInstallState
 import com.vivenotes.ai.AiModelsState
 import com.vivenotes.ai.FormulaEngine
-import com.vivenotes.ai.SmallModelFit
+import com.vivenotes.ai.ModelFit
 import com.vivenotes.data.ImageTextProgress
 import com.vivenotes.ui.theme.ViveNotesTheme
 import org.junit.Assert.assertEquals
@@ -80,6 +80,7 @@ class AiModelsPanelTest {
         formulaLatex = AiModelInstallState.Installed,
         uniMerNet = AiModelInstallState.Installed,
         uniMerNetSmall = AiModelInstallState.NotInstalled,
+        uniMerNetBase = AiModelInstallState.NotInstalled,
         formulaEngine = FormulaEngine.UniMerNetTiny,
     )
 
@@ -88,6 +89,7 @@ class AiModelsPanelTest {
         formulaLatex = AiModelInstallState.NotInstalled,
         uniMerNet = AiModelInstallState.NotInstalled,
         uniMerNetSmall = AiModelInstallState.NotInstalled,
+        uniMerNetBase = AiModelInstallState.NotInstalled,
     )
 
     @Test
@@ -111,7 +113,7 @@ class AiModelsPanelTest {
     @Test
     fun aSlowTabletIsWarnedButMayStillDownloadTheSmallModel() {
         val downloads = mutableListOf<FormulaEngine>()
-        setPanel(installed.copy(smallModelFit = SmallModelFit.NotRecommended), onDownload = { downloads += it })
+        setPanel(installed.copy(smallModelFit = ModelFit.NotRecommended), onDownload = { downloads += it })
 
         compose.onNodeWithText("May be slow on this tablet").assertIsDisplayed()
         compose.onNodeWithTag(AiPanelTags.formulaDownload(FormulaEngine.UniMerNetSmall))
@@ -124,7 +126,7 @@ class AiModelsPanelTest {
     /** A tablet that cannot run it gets a disabled Download and the reason beside it. */
     @Test
     fun aTabletThatCannotRunTheSmallModelCannotDownloadIt() {
-        setPanel(installed.copy(smallModelFit = SmallModelFit.Unsupported))
+        setPanel(installed.copy(smallModelFit = ModelFit.Unsupported))
 
         compose.onNodeWithText("Too demanding for this tablet").assertIsDisplayed()
         compose.onNodeWithTag(AiPanelTags.formulaDownload(FormulaEngine.UniMerNetSmall)).assertIsNotEnabled()
@@ -135,7 +137,7 @@ class AiModelsPanelTest {
     /** A tablet that runs it well, or one not yet measured, sees an ordinary Download and no note. */
     @Test
     fun aCapableTabletSeesAnOrdinaryDownload() {
-        setPanel(installed.copy(smallModelFit = SmallModelFit.Good))
+        setPanel(installed.copy(smallModelFit = ModelFit.Good))
 
         compose.onNodeWithTag(AiPanelTags.formulaDownload(FormulaEngine.UniMerNetSmall)).assertIsEnabled()
         compose.onNodeWithText("May be slow on this tablet").assertDoesNotExist()
@@ -144,6 +146,16 @@ class AiModelsPanelTest {
         compose.runOnUiThread { modelsState.value = installed.copy(smallModelFit = null) }
         compose.onNodeWithTag(AiPanelTags.formulaDownload(FormulaEngine.UniMerNetSmall)).assertIsEnabled()
         compose.onNodeWithText("Too demanding for this tablet").assertDoesNotExist()
+    }
+
+    /** UniMERNet-B has a verdict of its own: refused here while UniMERNet-S is offered as usual. */
+    @Test
+    fun theBaseModelHasItsOwnVerdict() {
+        setPanel(installed.copy(smallModelFit = ModelFit.Good, baseModelFit = ModelFit.Unsupported))
+
+        compose.onNodeWithTag(AiPanelTags.formulaDownload(FormulaEngine.UniMerNetBase)).assertIsNotEnabled()
+        compose.onNodeWithText("Too demanding for this tablet").assertExists()
+        compose.onNodeWithTag(AiPanelTags.formulaDownload(FormulaEngine.UniMerNetSmall)).assertIsEnabled()
     }
 
     @Test

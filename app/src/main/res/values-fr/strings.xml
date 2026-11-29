@@ -239,6 +239,7 @@
     <string name="ai_model_unimernet_strength">Plus rapide</string>
     <string name="ai_model_formulanet_strength">Lit les matrices</string>
     <string name="ai_model_unimernet_small_strength">Le plus précis</string>
+    <string name="ai_model_unimernet_base_strength">Le plus grand modèle</string>
     <string name="ai_model_fit_slow">Peut être lent sur cette tablette</string>
     <string name="ai_model_fit_unsupported">Trop exigeant pour cette tablette</string>
     <string name="ai_model_ocr_detail">Écriture manuscrite et images · 12,7 Mo · intégré</string>

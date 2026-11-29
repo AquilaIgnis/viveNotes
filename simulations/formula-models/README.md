@@ -163,8 +163,8 @@ warm-up:
 | 4 | 48 | 153.5 ms | 250.9 ms | 1.63 |
 | 1 | 24 | 236.8 ms | 418.0 ms | 1.77 |
 
-So UniMERNet-S takes about 1.7× UniMERNet-T's time on the same CPU, which is what the app's chip
-tiers (`SmallModelFit`) are set against. Loaded and running, UniMERNet-S peaks at about 440 MB and
+So UniMERNet-S takes about 1.7× UniMERNet-T's time on the same CPU, which is what the app's CPU
+tiers (`ModelFit`) are set against. Loaded and running, UniMERNet-S peaks at about 440 MB and
 UniMERNet-T at 270 MB. UniMERNet-S's graphs are the release `models-unimernet-small-v1`, not an
 export from here.
 
@@ -173,14 +173,33 @@ env/bin/python speed_ratio.py --tiny <dir with unimernet-tiny-*-int8.onnx> \
   --small <dir with unimernet-small-*-int8.onnx> --steps 0 12 24 48 --threads 4
 ```
 
+### UniMERNet-B beside them, 2026-11-29
+
+`--base <dir with unimernet-base-*-int8.onnx>` adds UniMERNet-B (`models-unimernet-base-v1`) to the
+same runs. Same machine, ONNX Runtime 1.27.0, median of 7, all three timed in one run:
+
+| Threads | Steps | UniMERNet-T | UniMERNet-S | UniMERNet-B | B / S | B / T |
+|---:|---:|---:|---:|---:|---:|---:|
+| 4 | 0 | 61.4 ms | 108.4 ms | 142.4 ms | 1.31 | 2.32 |
+| 4 | 12 | 91.8 ms | 140.2 ms | 222.6 ms | 1.59 | 2.43 |
+| 4 | 24 | 120.6 ms | 194.1 ms | 268.9 ms | 1.39 | 2.23 |
+| 4 | 48 | 171.8 ms | 295.4 ms | 443.5 ms | 1.50 | 2.58 |
+| 1 | 24 | 254.9 ms | 466.1 ms | 680.7 ms | 1.46 | 2.67 |
+
+B costs 1.3–1.6× S, about the step S is over T, so the app places B one CPU tier below S. Its
+peak was 719 MiB of process memory on one formula (`unimernet/README.md`), against S's 440 MB,
+which is why its memory floor is 6 GB where S's is 4 GB. This run's T and S are slower than the
+table above throughout, so compare ratios within a run, not milliseconds across runs.
+
 ## UniMERNet Base prepared separately, 2026-11-27
 
 [`unimernet/README.md`](unimernet/README.md) has the source pins, release packaging, inference
 command and complete results. The standalone INT8 package is in the gitignored
 `app/src/debug/assets/ai/dev/unimernet-base-v1/`. It is 332 MB including its tokenizer, prepared
-for `models-unimernet-base-v1`. It is bundled in debug builds; the app's recognition model list
-and release assets are unchanged. The `.model-preparation/` directory can be deleted after
-preparation. No GitHub publication was performed during preparation.
+for `models-unimernet-base-v1`, which has since been published. It is bundled in debug builds.
+Since 2026-11-29 the app offers it in the Math list as UniMERNet-B, downloaded from that release;
+the bundled copy is not used, because it sits in a subdirectory of `ai/dev`. The
+`.model-preparation/` directory can be deleted after preparation.
 
 FP32 matched PyTorch on 264/264 fixtures; INT8 matched on 224/264. At stem 4 both score 44/88
 exact, versus small's 77/88 on the identical fixture set. Most INT8 differences are alternate

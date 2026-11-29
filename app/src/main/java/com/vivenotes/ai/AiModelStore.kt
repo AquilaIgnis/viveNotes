@@ -1,6 +1,5 @@
 package com.vivenotes.ai
 
-import android.app.ActivityManager
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -26,6 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -56,18 +56,23 @@ data class AiModelsState(
     val uniMerNet: AiModelInstallState = AiModelInstallState.Verifying,
     /** UniMERNet-S's package. */
     val uniMerNetSmall: AiModelInstallState = AiModelInstallState.Verifying,
+    /** UniMERNet-B's package. */
+    val uniMerNetBase: AiModelInstallState = AiModelInstallState.Verifying,
     /** The model the Math button runs — see [formulaEngineInUse]. */
     val formulaEngine: FormulaEngine = DEFAULT_FORMULA_ENGINE,
     /**
-     * How well this tablet would run UniMERNet-S. Null only for an unlisted chip in a debug build —
+     * How well this tablet would run UniMERNet-S. Null only for an unknown CPU in a debug build —
      * see [smallModelFit].
      */
-    val smallModelFit: SmallModelFit? = null,
+    val smallModelFit: ModelFit? = null,
+    /** How well this tablet would run UniMERNet-B, with the same null — see [baseModelFit]. */
+    val baseModelFit: ModelFit? = null,
 ) {
     fun formula(engine: FormulaEngine): AiModelInstallState = when (engine) {
         FormulaEngine.UniMerNetSmall -> uniMerNetSmall
         FormulaEngine.UniMerNetTiny -> uniMerNet
         FormulaEngine.FormulaNetS -> formulaLatex
+        FormulaEngine.UniMerNetBase -> uniMerNetBase
     }
 
     fun withFormula(engine: FormulaEngine, install: AiModelInstallState): AiModelsState =
@@ -75,7 +80,15 @@ data class AiModelsState(
             FormulaEngine.UniMerNetSmall -> copy(uniMerNetSmall = install)
             FormulaEngine.UniMerNetTiny -> copy(uniMerNet = install)
             FormulaEngine.FormulaNetS -> copy(formulaLatex = install)
+            FormulaEngine.UniMerNetBase -> copy(uniMerNetBase = install)
         }
+
+    /** What this tablet's hardware says about [engine]'s Download; null for the models every tablet runs. */
+    fun fit(engine: FormulaEngine): ModelFit? = when (engine) {
+        FormulaEngine.UniMerNetSmall -> smallModelFit
+        FormulaEngine.UniMerNetBase -> baseModelFit
+        FormulaEngine.UniMerNetTiny, FormulaEngine.FormulaNetS -> null
+    }
 
     val installedFormulaEngines: Set<FormulaEngine>
         get() = FormulaEngine.entries.filterTo(mutableSetOf()) {
@@ -105,8 +118,8 @@ class AiModelStore internal constructor(
      *
      * A parameter rather than a constant so a test can build a store that will never reach for the
      * network. Debug builds do not reach it for the default — they carry UniMERNet-T in `ai/dev` and
-     * resolve to Installed before the question is asked — but on a chip listed as
-     * [SmallModelFit.Smooth] they fetch UniMERNet-S unless its graphs are in `ai/dev` too.
+     * resolve to Installed before the question is asked — but on a CPU that is
+     * [ModelFit.Smooth] they fetch UniMERNet-S unless its graphs are in `ai/dev` too.
      */
     private val autoDownload: Boolean = true,
 ) {
@@ -116,11 +129,14 @@ class AiModelStore internal constructor(
     private val formulaDirectory = File(modelsRoot, FORMULA_DIRECTORY)
     private val uniMerNetDirectory = File(modelsRoot, UNIMERNET_DIRECTORY)
     private val uniMerNetSmallDirectory = File(modelsRoot, UNIMERNET_SMALL_DIRECTORY)
+    private val uniMerNetBaseDirectory = File(modelsRoot, UNIMERNET_BASE_DIRECTORY)
     private val packages: Map<FormulaEngine, FormulaPackage> = mapOf(
         FormulaEngine.UniMerNetSmall to
             FormulaPackage(uniMerNetSmallDirectory, UNIMERNET_SMALL_ARTIFACTS, "UniMERNet-S"),
         FormulaEngine.UniMerNetTiny to FormulaPackage(uniMerNetDirectory, UNIMERNET_ARTIFACTS, "UniMERNet"),
         FormulaEngine.FormulaNetS to FormulaPackage(formulaDirectory, FORMULA_ARTIFACTS, "FormulaNet"),
+        FormulaEngine.UniMerNetBase to
+            FormulaPackage(uniMerNetBaseDirectory, UNIMERNET_BASE_ARTIFACTS, "UniMERNet-B"),
     )
 
     private val _state = MutableStateFlow(AiModelsState())
@@ -142,38 +158,64 @@ class AiModelStore internal constructor(
             val deleted = preferences?.get(DELETED_FORMULA_ENGINES_KEY).orEmpty()
                 .mapNotNullTo(mutableSetOf(), ::formulaEngineNamed)
             val installed = formula.filterValues { it == AiModelInstallState.Installed }.keys
-            val fit = deviceSmallModelFit()
+            val fits = deviceModelFits(deviceSpecs(preferences))
             chosenFormulaEngine = chosen
             _state.value = AiModelsState(
                 handwritingText = textState,
                 formulaLatex = formula.getValue(FormulaEngine.FormulaNetS),
                 uniMerNet = formula.getValue(FormulaEngine.UniMerNetTiny),
                 uniMerNetSmall = formula.getValue(FormulaEngine.UniMerNetSmall),
+                uniMerNetBase = formula.getValue(FormulaEngine.UniMerNetBase),
                 formulaEngine = formulaEngineInUse(chosen, installed),
-                smallModelFit = fit,
+                smallModelFit = fits.small,
+                baseModelFit = fits.base,
             )
             // Formula recognition is a headline feature, not an extra, so a launch without the
             // default model fetches it rather than waiting to be asked — an upgrade that has only
-            // FormulaNet-S included — and so does a chip listed as running UniMERNet-S smoothly.
+            // FormulaNet-S included — and so does hardware that runs UniMERNet-S smoothly.
             // [formulaEnginesToFetch] says when not to, and [autoDownloadAllowed] says when the
             // network is fit for it.
-            val fetch = formulaEnginesToFetch(installed, deleted, fit)
+            val fetch = formulaEnginesToFetch(installed, deleted, fits.small)
                 .filter { formula.getValue(it) == AiModelInstallState.NotInstalled }
             if (fetch.isNotEmpty() && autoDownloadAllowed()) fetch.forEach(::download)
         }
     }
 
-    /** [smallModelFit] for this device's chip and memory. */
-    private fun deviceSmallModelFit(): SmallModelFit? {
-        val activity = appContext.getSystemService(ActivityManager::class.java)
-        val memory = ActivityManager.MemoryInfo().also { activity?.getMemoryInfo(it) }
-        return smallModelFit(
-            socModel = Build.SOC_MODEL,
-            totalMemoryBytes = memory.totalMem,
-            lowRamDevice = activity?.isLowRamDevice == true,
-            unlistedChip = if (BuildConfig.DEBUG) null else SmallModelFit.Unsupported,
+    /** [smallModelFit] and [baseModelFit] for this device's hardware. */
+    private fun deviceModelFits(specs: DeviceSpecs): DeviceModelFits {
+        val unknownCpu = if (BuildConfig.DEBUG) null else ModelFit.Unsupported
+        return DeviceModelFits(
+            small = smallModelFit(specs, unknownCpu),
+            base = baseModelFit(specs, unknownCpu),
         )
     }
+
+    /**
+     * This device's memory and cores, read from the hardware once and then kept in the
+     * preferences, under the build fingerprint they were read on so that an Android update, or a
+     * backup restored onto another tablet, reads them again.
+     *
+     * A reading taken while a core was offline is used for this launch but not kept, since it would
+     * understate the CPU for good; the next launch reads again.
+     */
+    private suspend fun deviceSpecs(preferences: Preferences?): DeviceSpecs {
+        preferences?.get(DEVICE_SPECS_KEY)
+            ?.let { decodeDeviceSpecs(it, Build.FINGERPRINT) }
+            ?.let { return it }
+        val reading = readDeviceSpecs(appContext)
+        Log.i(TAG, "Device specs (complete=${reading.complete}): ${reading.specs}")
+        if (reading.complete) {
+            try {
+                appContext.aiPreferences.edit { it[DEVICE_SPECS_KEY] = reading.specs.encode(Build.FINGERPRINT) }
+            } catch (failure: IOException) {
+                // Only the saving failed; the next launch reads the hardware again.
+                Log.w(TAG, "Device specs could not be saved", failure)
+            }
+        }
+        return reading.specs
+    }
+
+    private class DeviceModelFits(val small: ModelFit?, val base: ModelFit?)
 
     /**
      * Whether a formula model may be fetched without anyone asking for it.
@@ -322,7 +364,7 @@ class AiModelStore internal constructor(
     }
 
     /**
-     * A UniMERNet's verified graphs and tokenizer — [engine] is UniMERNet-T or UniMERNet-S — or null
+     * A UniMERNet's verified graphs and tokenizer — [engine] is UniMERNet-T, -S or -B — or null
      * until its whole package exists.
      */
     fun installedUniMerNetFiles(engine: FormulaEngine): UniMerNetFiles? {
@@ -331,6 +373,8 @@ class AiModelStore internal constructor(
             FormulaEngine.UniMerNetTiny -> Triple(uniMerNetDirectory, UNIMERNET_ENCODER, UNIMERNET_DECODER)
             FormulaEngine.UniMerNetSmall ->
                 Triple(uniMerNetSmallDirectory, UNIMERNET_SMALL_ENCODER, UNIMERNET_SMALL_DECODER)
+            FormulaEngine.UniMerNetBase ->
+                Triple(uniMerNetBaseDirectory, UNIMERNET_BASE_ENCODER, UNIMERNET_BASE_DECODER)
             FormulaEngine.FormulaNetS -> return null
         }
         return UniMerNetFiles(
@@ -631,6 +675,9 @@ class AiModelStore internal constructor(
         /** Every formula model the user has deleted, by name — see [formulaEnginesToFetch]. */
         private val DELETED_FORMULA_ENGINES_KEY = stringSetPreferencesKey("deleted_formula_models")
 
+        /** This device's hardware as [deviceSpecs] last read it — see [encode]. */
+        private val DEVICE_SPECS_KEY = stringPreferencesKey("device_specs")
+
         private fun formulaEngineNamed(name: String): FormulaEngine? =
             FormulaEngine.entries.firstOrNull { it.name == name }
 
@@ -698,11 +745,46 @@ class AiModelStore internal constructor(
         private val UNIMERNET_SMALL_ARTIFACTS =
             listOf(UNIMERNET_SMALL_ENCODER, UNIMERNET_SMALL_DECODER, FORMULA_TOKENIZER)
 
+        /** UniMERNet-B's slot — see [FORMULA_DIRECTORY] on renaming. */
+        private const val UNIMERNET_BASE_DIRECTORY = "unimernet-base-v1"
+
+        /** UniMERNet-B's model release, tagged and published like [UNIMERNET_RELEASE_URL]. */
+        internal const val UNIMERNET_BASE_RELEASE_URL =
+            "https://github.com/AquilaIgnis/viveNotes/releases/download/models-unimernet-base-v1/"
+
+        /**
+         * UniMERNet-B (`wanderkid/unimernet_base` @ `af898d4`, Apache-2.0), exported and quantized as
+         * `simulations/formula-models/unimernet` describes: the same two-graph contract as
+         * UniMERNet-S at opset 17, int8 weights in MatMul and Gather, float convolutions. The
+         * release's `manifest.json` has the same sizes and digests. Its memory is `[1,126,1024]`
+         * and its cache wider again, both read from the graph.
+         */
+        private val UNIMERNET_BASE_ENCODER = ModelArtifact(
+            fileName = "unimernet-base-encoder-int8.onnx",
+            bytes = 107_799_626L,
+            sha256 = "fdef71244c267e49e358d8c82ac417ffa8ec0ef39c897454a7fd867232c3edb4",
+            url = UNIMERNET_BASE_RELEASE_URL + "unimernet-base-encoder-int8.onnx",
+        )
+        private val UNIMERNET_BASE_DECODER = ModelArtifact(
+            fileName = "unimernet-base-decoder-int8.onnx",
+            bytes = 222_430_140L,
+            sha256 = "9acc9f8fa8856bd9de6835c32b93983ac29bd2603f23eac182661f452ba5e218",
+            url = UNIMERNET_BASE_RELEASE_URL + "unimernet-base-decoder-int8.onnx",
+        )
+
+        /**
+         * The release's `unimernet-base-tokenizer.json` is UniMERNet-S's, byte for byte, so the
+         * pinned FormulaNet file serves it as well.
+         */
+        private val UNIMERNET_BASE_ARTIFACTS =
+            listOf(UNIMERNET_BASE_ENCODER, UNIMERNET_BASE_DECODER, FORMULA_TOKENIZER)
+
         /** A formula model's whole download, for its card. */
         internal fun downloadBytes(engine: FormulaEngine): Long = when (engine) {
             FormulaEngine.UniMerNetSmall -> UNIMERNET_SMALL_ARTIFACTS
             FormulaEngine.UniMerNetTiny -> UNIMERNET_ARTIFACTS
             FormulaEngine.FormulaNetS -> FORMULA_ARTIFACTS
+            FormulaEngine.UniMerNetBase -> UNIMERNET_BASE_ARTIFACTS
         }.sumOf(ModelArtifact::bytes)
 
         private fun List<ModelArtifact>.marker(): String =

@@ -35,6 +35,22 @@ viveNotes includes or downloads the following machine-learning artifacts for off
 - Downloaded decoder SHA-256:
   `b765a9c522f43cff7dcc6379e9c39dfc441d6ee189822cb71be8f5e7cd703a69`
 
+## UniMERNet-B
+
+- Downloaded only when the user asks
+- Upstream model: <https://huggingface.co/wanderkid/unimernet_base>
+- Source revision: `af898d48ebb1765cd3511d88f5d5f7c92279c731`
+- Upstream project: <https://github.com/opendatalab/UniMERNet>
+- License: Apache License 2.0
+- ONNX conversion and int8 weight quantization: `simulations/formula-models/unimernet` in the
+  viveNotes repository
+- ONNX download: <https://github.com/AquilaIgnis/viveNotes/releases/tag/models-unimernet-base-v1>
+- Tokenizer: shared with PP-FormulaNet-S, byte-identical apart from a trailing newline
+- Downloaded encoder SHA-256:
+  `fdef71244c267e49e358d8c82ac417ffa8ec0ef39c897454a7fd867232c3edb4`
+- Downloaded decoder SHA-256:
+  `9acc9f8fa8856bd9de6835c32b93983ac29bd2603f23eac182661f452ba5e218`
+
 ## PP-FormulaNet-S
 
 - Upstream model: <https://huggingface.co/PaddlePaddle/PP-FormulaNet-S>

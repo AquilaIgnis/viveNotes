@@ -239,6 +239,7 @@
     <string name="ai_model_unimernet_strength">高速</string>
     <string name="ai_model_formulanet_strength">行列を読み取る</string>
     <string name="ai_model_unimernet_small_strength">最も高精度</string>
+    <string name="ai_model_unimernet_base_strength">最大のモデル</string>
     <string name="ai_model_fit_slow">このタブレットでは遅くなる場合があります</string>
     <string name="ai_model_fit_unsupported">このタブレットには負荷が大きすぎます</string>
     <string name="ai_model_ocr_detail">手書き文字と画像 · 12.7 MB · 内蔵</string>
