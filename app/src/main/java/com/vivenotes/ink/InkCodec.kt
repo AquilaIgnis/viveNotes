@@ -21,6 +21,7 @@ import com.vivenotes.data.HighlighterSettings
 import com.vivenotes.model.ink.LineType
 import com.vivenotes.data.PenKind
 import com.vivenotes.data.PenPreset
+import com.vivenotes.data.automaticColorOr
 import com.vivenotes.data.db.InkEraseEntity
 import com.vivenotes.data.db.InkMoveEntity
 import com.vivenotes.data.db.InkStrokeEntity
@@ -285,6 +286,30 @@ object InkCodec {
         size = pen.thickness,
         epsilon = EPSILON,
     )
+
+    /** The wet brush must use the same resolved page colour as [CanvasInkPainter]. */
+    fun brushForCanvas(pen: PenPreset, canvasInkArgb: Int): Brush = brushFor(
+        pen.copy(
+            colorArgb = automaticColorOr(pen.colorArgb, pen.colorFollowsTheme, canvasInkArgb),
+        ),
+    )
+
+    /**
+     * A stroke finished with [brushForCanvas], back in [pen]'s own colour for storage.
+     *
+     * The page ink is only how automatic ink looks on this canvas, and the dry painter re-derives it
+     * from the flag. What is stored stays the automatic pen's pure black or white: the selection's
+     * colour picker matches it against the palette, and a row whose flag is missing is recognised as
+     * automatic by that colour alone.
+     *
+     * [Stroke.copy] rebinds the existing mesh, so this costs an object, not a re-tessellation.
+     */
+    fun strokeForStorage(pen: PenPreset, stroke: Stroke): Stroke =
+        if (pen.colorFollowsTheme && stroke.brush.colorIntArgb != pen.colorArgb) {
+            stroke.copy(stroke.brush.copyWithColorIntArgb(pen.colorArgb))
+        } else {
+            stroke
+        }
 
     /**
      * The brush the highlighter draws with.

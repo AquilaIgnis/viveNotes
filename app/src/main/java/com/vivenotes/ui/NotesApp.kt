@@ -176,6 +176,7 @@ import com.vivenotes.ui.shell.PageListPane
 import com.vivenotes.ui.shell.SectionTabsBar
 import com.vivenotes.ui.theme.LocalCanvasColors
 import com.vivenotes.ui.theme.canvasColorsFor
+import com.vivenotes.ui.theme.paintedWith
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -2142,6 +2143,7 @@ private fun PageEditor(
             }
         }
     }
+    val pageInkArgb = LocalCanvasColors.current.paintedWith(state.pageStyle.backgroundArgb).text.toArgb()
 
     EditorPane(
         title = state.title,
@@ -2179,9 +2181,9 @@ private fun PageEditor(
         inkReady = inkReady,
         // Rebuilt only when the pen actually changes, not on every recomposition: a Brush holds a
         // native handle, and the ribbon recomposes whenever the selection moves.
-        brush = remember(tool, pens, highlighter) {
+        brush = remember(tool, pens, highlighter, pageInkArgb) {
             when (tool) {
-                is DrawTool.Pen -> pens.getOrNull(tool.index)?.let(InkCodec::brushFor)
+                is DrawTool.Pen -> pens.getOrNull(tool.index)?.let { InkCodec.brushForCanvas(it, pageInkArgb) }
                 DrawTool.Highlighter -> InkCodec.brushFor(highlighter)
                 else -> null
             }
@@ -2270,7 +2272,11 @@ private fun PageEditor(
         eraser = eraser,
         allowFinger = allowFinger,
         hasClipboard = hasClipboard,
-        onStrokeFinished = viewModel::onStrokeFinished,
+        // The pen in hand drew it, so the pen in hand decides the colour it is stored in.
+        onStrokeFinished = { stroke ->
+            val pen = (tool as? DrawTool.Pen)?.let { pens.getOrNull(it.index) }
+            viewModel.onStrokeFinished(pen?.let { InkCodec.strokeForStorage(it, stroke) } ?: stroke)
+        },
         // Read off the pen in hand, not off a shared switch: this is a per-pen setting, so a
         // fine pen kept for handwriting and a thick one kept for ruling can answer differently.
         straightenOnHold = (tool as? DrawTool.Pen)
