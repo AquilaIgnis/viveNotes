@@ -176,6 +176,7 @@ import com.vivenotes.ui.shell.PageListPane
 import com.vivenotes.ui.shell.SectionTabsBar
 import com.vivenotes.ui.theme.LocalCanvasColors
 import com.vivenotes.ui.theme.canvasColorsFor
+import com.vivenotes.ui.theme.paintedWith
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -2128,6 +2129,7 @@ private fun PageEditor(
     val palette = viewModel.palette.collectAsStateWithLifecycle()
     val accessibilityOn = rememberAccessibilityServiceOn()
     LaunchedEffect(accessibilityOn) { viewModel.setDescribingPage(accessibilityOn) }
+    val pageInkArgb = LocalCanvasColors.current.paintedWith(state.pageStyle.backgroundArgb).text.toArgb()
 
     EditorPane(
         title = state.title,
@@ -2164,9 +2166,9 @@ private fun PageEditor(
         inkReady = inkReady,
         // Rebuilt only when the pen actually changes, not on every recomposition: a Brush holds a
         // native handle, and the ribbon recomposes whenever the selection moves.
-        brush = remember(tool, pens, highlighter) {
+        brush = remember(tool, pens, highlighter, pageInkArgb) {
             when (tool) {
-                is DrawTool.Pen -> pens.getOrNull(tool.index)?.let(InkCodec::brushFor)
+                is DrawTool.Pen -> pens.getOrNull(tool.index)?.let { InkCodec.brushForCanvas(it, pageInkArgb) }
                 DrawTool.Highlighter -> InkCodec.brushFor(highlighter)
                 else -> null
             }

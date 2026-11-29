@@ -7,6 +7,7 @@ import androidx.ink.strokes.MutableStrokeInputBatch
 import androidx.ink.strokes.Stroke
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vivenotes.data.AUTOMATIC_LIGHT
+import com.vivenotes.data.PenPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -44,6 +45,33 @@ class CanvasInkPainterTest {
             add(InputToolType.UNKNOWN, 40f, 40f, 10L)
         }.toImmutable(),
     )
+
+    @Test
+    fun automaticWetAndDryInkUseTheSamePageColour() {
+        val pen = PenPreset.starting(0)
+        for (pageInk in listOf(0xFF1B1B1B.toInt(), 0xFFE6E6E6.toInt())) {
+            val wetBrush = InkCodec.brushForCanvas(pen, pageInk)
+            val finished = Stroke(brush = wetBrush, inputs = stroke(pageInk).inputs)
+            val dry = CanvasInkPainter(pageInk).paint(
+                PageStroke("automatic", finished, colorFollowsTheme = true),
+            )
+            assertEquals(pageInk, wetBrush.colorIntArgb)
+            assertEquals(wetBrush.colorIntArgb, dry.brush.colorIntArgb)
+        }
+    }
+
+    @Test
+    fun chosenWetInkKeepsItsColourAndAlpha() {
+        val chosen = 0x66336699
+        val pen = PenPreset(colorArgb = chosen, colorFollowsTheme = false)
+        val wetBrush = InkCodec.brushForCanvas(pen, canvasInk)
+        val finished = Stroke(brush = wetBrush, inputs = stroke(chosen).inputs)
+        val dry = CanvasInkPainter(canvasInk).paint(
+            PageStroke("chosen", finished, colorFollowsTheme = false),
+        )
+        assertEquals(chosen, wetBrush.colorIntArgb)
+        assertEquals(chosen, dry.brush.colorIntArgb)
+    }
 
     @Test
     fun paintingAutomaticInkLeavesTheProjectionKeyAlone() {

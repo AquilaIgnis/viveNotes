@@ -21,6 +21,7 @@ import com.vivenotes.data.HighlighterSettings
 import com.vivenotes.model.ink.LineType
 import com.vivenotes.data.PenKind
 import com.vivenotes.data.PenPreset
+import com.vivenotes.data.automaticColorOr
 import com.vivenotes.data.db.InkEraseEntity
 import com.vivenotes.data.db.InkMoveEntity
 import com.vivenotes.data.db.InkStrokeEntity
@@ -284,6 +285,13 @@ object InkCodec {
         // Thickness is in page units, so a stroke is the same width on the page at any zoom.
         size = pen.thickness,
         epsilon = EPSILON,
+    )
+
+    /** The wet brush must use the same resolved page colour as [CanvasInkPainter]. */
+    fun brushForCanvas(pen: PenPreset, canvasInkArgb: Int): Brush = brushFor(
+        pen.copy(
+            colorArgb = automaticColorOr(pen.colorArgb, pen.colorFollowsTheme, canvasInkArgb),
+        ),
     )
 
     /**
