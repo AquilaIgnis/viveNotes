@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -100,6 +98,8 @@ import com.vivenotes.ui.panel.FloatingSettingsPanel
 import com.vivenotes.ui.panel.HighlighterSwatches
 import com.vivenotes.ui.panel.NoColorEntry
 import com.vivenotes.ui.theme.LocalCanvasColors
+import com.vivenotes.ui.theme.PopupConfirmButton
+import com.vivenotes.ui.theme.PopupDismissButton
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -767,13 +767,14 @@ private fun LinkButton(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = {
+                PopupDismissButton(onClick = {
                     expanded = false
                 }) { Text(stringResource(R.string.ribbon_link_cancel)) }
-                Button(
+                Spacer(Modifier.width(8.dp))
+                PopupConfirmButton(
                     enabled = normalizedLinkUrl(address) != null,
                     onClick = {
-                        val url = normalizedLinkUrl(address) ?: return@Button
+                        val url = normalizedLinkUrl(address) ?: return@PopupConfirmButton
                         onSubmit(label.ifBlank { url }, url)
                         expanded = false
                     },

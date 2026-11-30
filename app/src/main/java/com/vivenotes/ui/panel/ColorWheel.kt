@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vivenotes.R
+import com.vivenotes.ui.theme.PopupConfirmButton
 import java.util.Locale
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -179,7 +179,7 @@ fun ColumnScope.ColorWheelContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            TextButton(onClick = onDone) { Text(stringResource(R.string.color_wheel_done)) }
+            PopupConfirmButton(onClick = onDone) { Text(stringResource(R.string.color_wheel_done)) }
         }
     }
 }

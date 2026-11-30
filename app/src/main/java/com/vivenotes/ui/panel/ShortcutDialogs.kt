@@ -9,12 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +37,10 @@ import com.vivenotes.keyboard.ShortcutAction
 import com.vivenotes.keyboard.ShortcutKey
 import com.vivenotes.keyboard.toChord
 import com.vivenotes.ui.icons.MaterialSymbols
+import com.vivenotes.ui.theme.PopupCard
+import com.vivenotes.ui.theme.PopupConfirmButton
+import com.vivenotes.ui.theme.PopupDialog
+import com.vivenotes.ui.theme.PopupDismissButton
 
 internal object ShortcutDialogTags {
     const val CAPTURE = "hardware-shortcut-capture"
@@ -100,7 +101,7 @@ internal fun ShortcutCaptureDialog(
         }
     }
 
-    AlertDialog(
+    PopupDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(MaterialSymbols.Keyboard, contentDescription = null) },
         title = { Text(stringResource(R.string.shortcut_capture_title)) },
@@ -131,38 +132,44 @@ internal fun ShortcutCaptureDialog(
                     text = stringResource(R.string.shortcut_capture_prompt, name),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Keycap(
-                    label = held?.label ?: "…",
-                    large = true,
-                    modifier = Modifier.padding(vertical = 4.dp).testTag(ShortcutDialogTags.CAPTURED),
-                )
-                val refused = held?.takeUnless(action::accepts)
-                Text(
-                    text = when {
-                        refused != null -> stringResource(R.string.shortcut_capture_needs_modifier, refused.label)
-                        conflict != null ->
-                            stringResource(R.string.shortcut_capture_conflict, held.label, stringResource(conflict.label))
-                        else -> stringResource(
-                            R.string.shortcut_capture_now,
-                            bindings.primary(action)?.label ?: stringResource(R.string.hardware_shortcut_disabled),
-                        )
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (refused != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.heightIn(min = 32.dp).testTag(ShortcutDialogTags.MESSAGE),
-                )
+                PopupCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Keycap(
+                        label = held?.label ?: "…",
+                        large = true,
+                        modifier = Modifier.padding(vertical = 4.dp).testTag(ShortcutDialogTags.CAPTURED),
+                    )
+                    val refused = held?.takeUnless(action::accepts)
+                    Text(
+                        text = when {
+                            refused != null -> stringResource(R.string.shortcut_capture_needs_modifier, refused.label)
+                            conflict != null ->
+                                stringResource(R.string.shortcut_capture_conflict, held.label, stringResource(conflict.label))
+                            else -> stringResource(
+                                R.string.shortcut_capture_now,
+                                bindings.primary(action)?.label ?: stringResource(R.string.hardware_shortcut_disabled),
+                            )
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (refused != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.heightIn(min = 32.dp).testTag(ShortcutDialogTags.MESSAGE),
+                    )
+                }
             }
         },
         confirmButton = {
             if (conflict != null) {
-                TextButton(onClick = { onSet(held) }, modifier = Modifier.testTag(ShortcutDialogTags.REPLACE)) {
+                PopupConfirmButton(onClick = { onSet(held) }, modifier = Modifier.testTag(ShortcutDialogTags.REPLACE)) {
                     Text(stringResource(R.string.shortcut_capture_replace))
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag(ShortcutDialogTags.CANCEL)) {
+            PopupDismissButton(onClick = onDismiss, modifier = Modifier.testTag(ShortcutDialogTags.CANCEL)) {
                 Text(stringResource(R.string.shortcut_capture_cancel))
             }
         },
@@ -175,20 +182,20 @@ private const val FOCUS_RETRY_MS = 50L
 /** Confirms Reset all: it throws away every change at once, and there is no undoing it. */
 @Composable
 internal fun ResetAllShortcutsDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    PopupDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(MaterialSymbols.RestartAlt, contentDescription = null) },
         title = { Text(stringResource(R.string.shortcut_reset_all_title)) },
         text = { Text(stringResource(R.string.shortcut_reset_all_body)) },
         confirmButton = {
-            TextButton(
+            PopupConfirmButton(
                 onClick = onConfirm,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                destructive = true,
                 modifier = Modifier.testTag(ShortcutDialogTags.CONFIRM_RESET_ALL),
             ) { Text(stringResource(R.string.shortcut_reset_all_confirm)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag(ShortcutDialogTags.CANCEL_RESET_ALL)) {
+            PopupDismissButton(onClick = onDismiss, modifier = Modifier.testTag(ShortcutDialogTags.CANCEL_RESET_ALL)) {
                 Text(stringResource(R.string.shortcut_capture_cancel))
             }
         },

@@ -11,12 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +31,9 @@ import com.vivenotes.R
 import com.vivenotes.data.db.PageRevisionSummary
 import com.vivenotes.ui.InlineWavyProgress
 import com.vivenotes.ui.VersionHistoryState
+import com.vivenotes.ui.theme.PopupConfirmButton
+import com.vivenotes.ui.theme.PopupDialog
+import com.vivenotes.ui.theme.PopupDismissButton
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt
@@ -118,12 +119,12 @@ internal fun VersionHistoryPanelFooter(
     }
 
     if (confirmingRestore) {
-        AlertDialog(
+        PopupDialog(
             onDismissRequest = { if (!state.restoring) confirmingRestore = false },
             title = { Text(stringResource(R.string.version_history_confirm_title)) },
             text = { Text(stringResource(R.string.version_history_confirm_body)) },
             confirmButton = {
-                TextButton(
+                PopupConfirmButton(
                     onClick = {
                         confirmingRestore = false
                         onRestore()
@@ -135,7 +136,7 @@ internal fun VersionHistoryPanelFooter(
                 }
             },
             dismissButton = {
-                TextButton(
+                PopupDismissButton(
                     onClick = { confirmingRestore = false },
                     enabled = !state.restoring,
                 ) {

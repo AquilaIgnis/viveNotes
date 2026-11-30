@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -27,6 +25,10 @@ import com.vivenotes.R
 import com.vivenotes.graph.GraphSliders
 import com.vivenotes.model.GraphParameter
 import com.vivenotes.ui.icons.MaterialSymbols
+import com.vivenotes.ui.theme.PopupCard
+import com.vivenotes.ui.theme.PopupConfirmButton
+import com.vivenotes.ui.theme.PopupDialog
+import com.vivenotes.ui.theme.PopupDismissButton
 
 internal object GraphSlidersDialogTags {
     const val DIALOG = "graph-sliders-dialog"
@@ -75,17 +77,20 @@ internal fun GraphSlidersDialog(
     }
     val valid = edited.all { it != null }
 
-    AlertDialog(
+    PopupDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(MaterialSymbols.InstantMix, contentDescription = null) },
         title = { Text(stringResource(R.string.graph_sliders)) },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
                 parameters.forEachIndexed { index, parameter ->
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PopupCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         Text(
                             text = parameter.label,
                             style = MaterialTheme.typography.titleMedium.copy(fontStyle = FontStyle.Italic),
@@ -121,7 +126,7 @@ internal fun GraphSlidersDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            PopupConfirmButton(
                 onClick = { onApply(edited.filterNotNull()) },
                 enabled = valid,
                 modifier = Modifier.testTag(GraphSlidersDialogTags.APPLY),
@@ -130,7 +135,7 @@ internal fun GraphSlidersDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.graph_sliders_cancel)) }
+            PopupDismissButton(onClick = onDismiss) { Text(stringResource(R.string.graph_sliders_cancel)) }
         },
         modifier = Modifier.testTag(GraphSlidersDialogTags.DIALOG),
     )

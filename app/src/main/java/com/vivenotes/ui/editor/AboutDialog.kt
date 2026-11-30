@@ -9,14 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -31,6 +29,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vivenotes.R
 import com.vivenotes.ui.icons.MaterialSymbols
+import com.vivenotes.ui.theme.PopupDialog
+import com.vivenotes.ui.theme.PopupDismissButton
 
 /** Tags for [AboutDialog]. It is reachable from one place only — the Settings tab. */
 internal object AboutTags {
@@ -63,7 +63,7 @@ private const val DONATE_URL = "https://buymeacoffee.com/acidburn"
 @Composable
 internal fun AboutDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    AlertDialog(
+    PopupDialog(
         onDismissRequest = onDismiss,
         text = {
             Column(
@@ -149,7 +149,7 @@ internal fun AboutDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(
+            PopupDismissButton(
                 onClick = onDismiss,
                 modifier = Modifier.testTag(AboutTags.CLOSE),
             ) { Text(stringResource(R.string.about_close)) }

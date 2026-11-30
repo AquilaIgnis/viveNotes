@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -41,7 +40,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -175,6 +173,9 @@ import com.vivenotes.ui.shell.NotebookRail
 import com.vivenotes.ui.shell.PageListPane
 import com.vivenotes.ui.shell.SectionTabsBar
 import com.vivenotes.ui.theme.LocalCanvasColors
+import com.vivenotes.ui.theme.PopupConfirmButton
+import com.vivenotes.ui.theme.PopupDialog
+import com.vivenotes.ui.theme.PopupDismissButton
 import com.vivenotes.ui.theme.canvasColorsFor
 import com.vivenotes.ui.theme.paintedWith
 import kotlinx.coroutines.Dispatchers
@@ -1746,7 +1747,7 @@ private fun NotebookTransferDialog(
     state: NotebookTransferState,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    PopupDialog(
         onDismissRequest = { if (!state.running) onDismiss() },
         title = {
             Text(
@@ -1776,7 +1777,7 @@ private fun NotebookTransferDialog(
             }
         },
         confirmButton = {
-            if (!state.running) TextButton(onClick = onDismiss) { Text(stringResource(R.string.transfer_ok)) }
+            if (!state.running) PopupConfirmButton(onClick = onDismiss) { Text(stringResource(R.string.transfer_ok)) }
         },
     )
 }
@@ -2359,7 +2360,7 @@ private fun NameEntryDialog(
     }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    AlertDialog(
+    PopupDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -2395,10 +2396,10 @@ private fun NameEntryDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(value.text) }) { Text(confirmLabel) }
+            PopupConfirmButton(onClick = { onConfirm(value.text) }) { Text(confirmLabel) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) }
+            PopupDismissButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) }
         },
     )
 }
@@ -2418,7 +2419,7 @@ private fun DeleteSectionDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    AlertDialog(
+    PopupDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.delete_title, section.name)) },
         text = {
@@ -2432,10 +2433,10 @@ private fun DeleteSectionDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(R.string.delete_confirm)) }
+            PopupConfirmButton(onClick = onConfirm) { Text(stringResource(R.string.delete_confirm)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) }
+            PopupDismissButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) }
         },
     )
 }
@@ -2456,7 +2457,7 @@ private fun DeleteNotebookDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    AlertDialog(
+    PopupDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.delete_title, notebook.name)) },
         text = {
@@ -2474,10 +2475,10 @@ private fun DeleteNotebookDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(R.string.delete_confirm)) }
+            PopupConfirmButton(onClick = onConfirm) { Text(stringResource(R.string.delete_confirm)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) }
+            PopupDismissButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) }
         },
     )
 }
@@ -2502,7 +2503,7 @@ private fun CloseNotebookDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    AlertDialog(
+    PopupDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.close_notebook_title, notebook.name)) },
         text = {
@@ -2519,10 +2520,10 @@ private fun CloseNotebookDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(R.string.close_notebook_confirm)) }
+            PopupConfirmButton(onClick = onConfirm) { Text(stringResource(R.string.close_notebook_confirm)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) }
+            PopupDismissButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) }
         },
     )
 }

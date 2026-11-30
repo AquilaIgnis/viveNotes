@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -76,6 +75,8 @@ import com.vivenotes.ui.panel.PanelSection
 import com.vivenotes.ui.panel.PanelSetting
 import com.vivenotes.ui.panel.PanelToggle
 import com.vivenotes.ui.panel.label
+import com.vivenotes.ui.theme.LocalPopupColors
+import com.vivenotes.ui.theme.PopupConfirmButton
 import kotlinx.coroutines.launch
 
 internal object ExportPdfTags {
@@ -180,7 +181,7 @@ internal fun ExportPdfDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag(ExportPdfTags.DIALOG),
-            color = MaterialTheme.colorScheme.surface,
+            color = LocalPopupColors.current.container,
         ) {
             Column(Modifier.fillMaxSize()) {
                 ExportPdfBar(
@@ -274,7 +275,7 @@ private fun ExportPdfBar(
             LoadingIndicator(Modifier.size(24.dp))
             Spacer(Modifier.width(12.dp))
         }
-        Button(
+        PopupConfirmButton(
             onClick = onExport,
             enabled = ready && sheetCount > 0,
             modifier = Modifier.testTag(ExportPdfTags.EXPORT),

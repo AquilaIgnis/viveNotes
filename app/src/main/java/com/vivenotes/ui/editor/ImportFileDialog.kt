@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -75,6 +74,8 @@ import com.vivenotes.ui.icons.MaterialSymbols
 import com.vivenotes.ui.panel.PanelButton
 import com.vivenotes.ui.panel.PanelChoice
 import com.vivenotes.ui.panel.PanelSection
+import com.vivenotes.ui.theme.LocalPopupColors
+import com.vivenotes.ui.theme.PopupConfirmButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -147,7 +148,7 @@ internal fun ImportFileDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag(ImportFileTags.DIALOG),
-            color = MaterialTheme.colorScheme.surface,
+            color = LocalPopupColors.current.container,
         ) {
             Column(Modifier.fillMaxSize()) {
                 ImportFileBar(
@@ -272,7 +273,7 @@ private fun ImportFileBar(
             LoadingIndicator(Modifier.size(24.dp))
             Spacer(Modifier.width(12.dp))
         }
-        Button(
+        PopupConfirmButton(
             onClick = onInsert,
             enabled = ready,
             modifier = Modifier.testTag(ImportFileTags.INSERT),

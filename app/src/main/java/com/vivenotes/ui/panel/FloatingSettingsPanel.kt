@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
+import com.vivenotes.ui.theme.LocalPopupColors
 
 /**
  * An anchored settings surface for a ribbon control.
@@ -33,6 +34,9 @@ fun FloatingSettingsPanel(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier.width(320.dp),
+        containerColor = LocalPopupColors.current.container,
+        // In the dark scheme the container is `surface` itself, which elevation would tint.
+        tonalElevation = 0.dp,
         properties = PopupProperties(
             focusable = true,
             dismissOnBackPress = true,

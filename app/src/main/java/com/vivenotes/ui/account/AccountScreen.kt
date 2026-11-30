@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -94,6 +93,9 @@ import com.vivenotes.data.sync.PaidProvider
 import com.vivenotes.data.sync.PaidSubscriptionState
 import com.vivenotes.ui.icons.MaterialSymbols
 import com.vivenotes.ui.theme.LocalIconAccents
+import com.vivenotes.ui.theme.PopupConfirmButton
+import com.vivenotes.ui.theme.PopupDialog
+import com.vivenotes.ui.theme.PopupDismissButton
 import java.time.Instant
 import java.util.Date
 import java.text.DateFormat
@@ -840,7 +842,7 @@ fun AccountScreen(
         // Composition-only, like the connect form's password, and for the same reason.
         var linkPassword by remember { mutableStateOf("") }
 
-        AlertDialog(
+        PopupDialog(
             onDismissRequest = onCancelLink,
             title = { Text(stringResource(R.string.account_link_title)) },
             text = {
@@ -901,7 +903,7 @@ fun AccountScreen(
             },
             confirmButton = {
                 val linkingLabel = stringResource(R.string.account_linking)
-                TextButton(
+                PopupConfirmButton(
                     onClick = { onLinkAccount(linkEmail, linkPassword) },
                     enabled = !linking && linkEmail.isNotBlank() && linkPassword.isNotEmpty(),
                     modifier = Modifier.testTag(AccountTags.LINK_CONFIRM),
@@ -920,7 +922,7 @@ fun AccountScreen(
                 }
             },
             dismissButton = {
-                TextButton(
+                PopupDismissButton(
                     onClick = onCancelLink,
                     enabled = !linking,
                     modifier = Modifier.testTag(AccountTags.LINK_CANCEL),
@@ -935,26 +937,24 @@ fun AccountScreen(
     // Confirmed rather than immediate: the token cannot be reissued, so a stray tap costs a
     // credential and leaves a device on the server that this app can no longer revoke.
     if (confirmDisconnect) {
-        AlertDialog(
+        PopupDialog(
             onDismissRequest = { confirmDisconnect = false },
             title = { Text(stringResource(R.string.account_disconnect_title)) },
             text = { Text(stringResource(R.string.account_disconnect_body)) },
             confirmButton = {
-                TextButton(
+                PopupConfirmButton(
                     onClick = {
                         confirmDisconnect = false
                         onDisconnect()
                     },
+                    destructive = true,
                     modifier = Modifier.testTag(AccountTags.DISCONNECT_CONFIRM),
                 ) {
-                    Text(
-                        text = stringResource(R.string.account_disconnect),
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                    Text(stringResource(R.string.account_disconnect))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDisconnect = false }) {
+                PopupDismissButton(onClick = { confirmDisconnect = false }) {
                     Text(stringResource(R.string.account_disconnect_cancel))
                 }
             },
@@ -962,7 +962,7 @@ fun AccountScreen(
     }
 
     if (confirmDelete) {
-        AlertDialog(
+        PopupDialog(
             onDismissRequest = {
                 if (!accountDeletionState.requesting) {
                     confirmDelete = false
@@ -1009,9 +1009,10 @@ fun AccountScreen(
                         expectedEmail == null ||
                             deleteEmail.trim().equals(expectedEmail, ignoreCase = true)
                         )
-                TextButton(
+                PopupConfirmButton(
                     onClick = { onRequestAccountDeletion(deleteEmail) },
                     enabled = identityMatches && !accountDeletionState.requesting,
+                    destructive = true,
                     modifier = Modifier.testTag(AccountTags.DELETE_CONFIRM),
                 ) {
                     if (accountDeletionState.requesting) {
@@ -1021,15 +1022,12 @@ fun AccountScreen(
                                 .semantics { contentDescription = deletingLabel },
                         )
                     } else {
-                        Text(
-                            text = stringResource(R.string.account_delete_confirm),
-                            color = MaterialTheme.colorScheme.error,
-                        )
+                        Text(stringResource(R.string.account_delete_confirm))
                     }
                 }
             },
             dismissButton = {
-                TextButton(
+                PopupDismissButton(
                     onClick = {
                         confirmDelete = false
                         deleteEmail = ""

@@ -9,13 +9,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +35,8 @@ import com.vivenotes.R
 import com.vivenotes.richtext.createEquationRenderer
 import com.vivenotes.ui.icons.MaterialSymbols
 import com.vivenotes.ui.panel.FloatingSettingsPanel
+import com.vivenotes.ui.theme.PopupConfirmButton
+import com.vivenotes.ui.theme.PopupDismissButton
 import io.ratex.RaTeXView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -197,8 +198,9 @@ internal fun EquationSourceDialog(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onDismiss, enabled = !submitting) { Text(stringResource(R.string.equation_cancel)) }
-            Button(
+            PopupDismissButton(onClick = onDismiss, enabled = !submitting) { Text(stringResource(R.string.equation_cancel)) }
+            Spacer(Modifier.width(8.dp))
+            PopupConfirmButton(
                 enabled = source.isNotBlank() && !submitting,
                 onClick = {
                     val trimmed = source.trim()

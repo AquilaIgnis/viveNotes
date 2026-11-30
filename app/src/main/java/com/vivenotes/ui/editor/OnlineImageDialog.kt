@@ -72,6 +72,7 @@ import com.vivenotes.data.OnlineImageSearchResult
 import com.vivenotes.data.OnlineImages
 import com.vivenotes.data.SearchCursor
 import com.vivenotes.ui.icons.MaterialSymbols
+import com.vivenotes.ui.theme.LocalPopupColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -211,7 +212,7 @@ internal fun OnlineImageDialog(
                 .fillMaxSize()
                 .testTag(OnlineImageTags.DIALOG),
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = LocalPopupColors.current.container,
         ) {
             Column(Modifier.fillMaxSize()) {
                 Row(

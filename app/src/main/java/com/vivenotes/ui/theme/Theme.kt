@@ -101,6 +101,28 @@ private val LightAccents = IconAccents(
 
 val LocalIconAccents = staticCompositionLocalOf { DarkAccents }
 
+/**
+ * The two surfaces every pop-up is built from: the window, and a card set into it.
+ *
+ * The card is the window with its red and blue swapped — a warm grey in a cool one — so a group
+ * stands apart by hue rather than by a jump in brightness. The dark pair is the one the app was
+ * designed in; the light pair keeps the same relationship.
+ */
+@Immutable
+data class PopupColors(val container: Color, val card: Color)
+
+private val DarkPopupColors = PopupColors(
+    container = Color(0xFF1E2024), // #1E2024
+    card = Color(0xFF24221E), // #24221E
+)
+
+private val LightPopupColors = PopupColors(
+    container = Color(0xFFECEEF1), // #ECEEF1
+    card = Color(0xFFF1EEEC), // #F1EEEC
+)
+
+val LocalPopupColors = staticCompositionLocalOf { DarkPopupColors }
+
 /** The pocket calculator's pane, kept on the grey it had before the dark surfaces turned blue. */
 val LocalCalculatorContainer = staticCompositionLocalOf { Color(0xFF303030) }
 
@@ -203,6 +225,7 @@ fun ViveNotesTheme(
     CompositionLocalProvider(
         LocalCanvasColors provides canvas,
         LocalIconAccents provides accents,
+        LocalPopupColors provides if (darkTheme) DarkPopupColors else LightPopupColors,
         LocalCalculatorContainer provides if (darkTheme) Color(0xFF303030) else Color(0xFFEDEDED), // #303030
         LocalRibbonIcons provides ribbonIcons,
     ) {
