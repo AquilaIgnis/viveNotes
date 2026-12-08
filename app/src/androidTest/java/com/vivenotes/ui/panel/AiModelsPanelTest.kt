@@ -1,7 +1,10 @@
 package com.vivenotes.ui.panel
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -52,7 +56,9 @@ class AiModelsPanelTest {
         picturesReadState.value = picturesRead
         compose.setContent {
             ViveNotesTheme {
-                Column {
+                // Scrollable as the docked pane is: with four math cards, what follows them runs
+                // past the bottom of a landscape tablet, where a click lands on nothing.
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     AiModelsPanelContent(
                         state = modelsState.value,
                         onDownloadFormula = onDownload,
@@ -225,7 +231,7 @@ class AiModelsPanelTest {
         var enabled: Boolean? = null
         setPanel(installed, onSetPictureText = { enabled = it })
 
-        compose.onNodeWithTag(AiPanelTags.PICTURE_TEXT_SWITCH).performClick()
+        compose.onNodeWithTag(AiPanelTags.PICTURE_TEXT_SWITCH).performScrollTo().performClick()
 
         assertEquals(false, enabled)
     }
@@ -233,11 +239,13 @@ class AiModelsPanelTest {
     @Test
     fun theCardCountsWhatHasBeenReadAndSaysWhenItIsOff() {
         setPanel(installed, picturesRead = 4)
-        compose.onNodeWithText("4 pictures read").assertIsDisplayed()
+        compose.onNodeWithText("4 pictures read").performScrollTo().assertIsDisplayed()
 
         showPictureText(ImageTextProgress(enabled = false))
 
-        compose.onNodeWithText("Off. Pictures are not read and nothing is stored.").assertIsDisplayed()
+        compose.onNodeWithText("Off. Pictures are not read and nothing is stored.")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
@@ -248,11 +256,11 @@ class AiModelsPanelTest {
             pictureText = ImageTextProgress(enabled = true, running = true, pending = 3),
             onRebuild = { rebuilt = true },
         )
-        compose.onNodeWithText("Reading… 3 to go").assertIsDisplayed()
+        compose.onNodeWithText("Reading… 3 to go").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(AiPanelTags.PICTURE_TEXT_REBUILD).assertIsNotEnabled()
 
         showPictureText(ImageTextProgress(enabled = true))
-        compose.onNodeWithTag(AiPanelTags.PICTURE_TEXT_REBUILD).performClick()
+        compose.onNodeWithTag(AiPanelTags.PICTURE_TEXT_REBUILD).performScrollTo().performClick()
 
         assertTrue(rebuilt)
     }
@@ -269,7 +277,9 @@ class AiModelsPanelTest {
     fun theSwitchStaysAboveTheSizeAFingerCanFind() {
         setPanel(installed)
 
-        val bounds = compose.onNodeWithTag(AiPanelTags.PICTURE_TEXT_SWITCH).getBoundsInRoot()
+        val bounds = compose.onNodeWithTag(AiPanelTags.PICTURE_TEXT_SWITCH)
+            .performScrollTo()
+            .getBoundsInRoot()
 
         assertTrue("switch is only ${bounds.width} wide", bounds.width >= MIN_SWITCH_WIDTH)
         assertTrue("switch is only ${bounds.height} tall", bounds.height >= MIN_SWITCH_HEIGHT)
