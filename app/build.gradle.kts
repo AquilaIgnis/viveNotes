@@ -20,7 +20,7 @@ private val allAbis = listOf("arm64-v8a", "x86_64")
 
 
 
-private val appVersionName = "1.5.0.dev0"
+private val appVersionName = "1.5.1"
 
 /**
 
@@ -232,7 +232,7 @@ android {
         applicationId = "com.vivenotes"
         minSdk = 31
         targetSdk = 36
-        versionCode = 13
+        versionCode = 14
         versionName = appVersionName
 
         testInstrumentationRunner = "com.vivenotes.ViveNotesTestRunner"
