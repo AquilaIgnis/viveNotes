@@ -20,7 +20,7 @@ class InkWordsTest {
         assertEquals(listOf("my", "recieve"), found.map { it.text })
         assertEquals(listOf("word", "dot"), found.last().strokeIds)
         assertEquals(45f, found.last().left)
-        assertTrue(found.last().replaceable)
+        assertTrue(found.last().wholeStrokeBounds)
     }
 
     @Test fun uncertainWordAndDisagreeingAlternateAreSkippedIndividually() {
@@ -30,7 +30,7 @@ class InkWordsTest {
         assertEquals(listOf("my"), spellingWords(bounds, words, primary, reading("my receive")).map { it.text })
     }
 
-    @Test fun joinedWordsAndMathDoNotProduceReplacementTargets() {
+    @Test fun joinedWordsAndMathDoNotProduceSpellingUnderlines() {
         assertTrue(spellingWords(bounds, words.take(1), reading("my recieve"), null).isEmpty())
         assertTrue(spellingWords(bounds, words, reading("x= recieve"), null).isEmpty())
     }
@@ -38,6 +38,6 @@ class InkWordsTest {
     @Test fun punctuationBelongingToTheGroupIsPreserved() {
         val result = spellingWords(bounds, words, reading("my recieve."), null).last()
         assertEquals("recieve", result.text)
-        assertFalse(result.replaceable)
+        assertFalse(result.wholeStrokeBounds)
     }
 }

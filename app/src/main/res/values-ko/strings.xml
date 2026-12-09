@@ -885,5 +885,5 @@
     <string name="spelling_word">철자가 틀렸을 수 있음: %1$s</string>
     <string name="spelling_ignore">한 번 무시</string>
     <string name="spelling_add">ViveNotes 사전에 추가</string>
-    <string name="spelling_rewrite">흐리게 표시된 제안은 손으로 고칠 수 있습니다.</string>
+    <string name="spelling_dismiss_guide">맞춤법 도움말 닫기</string>
 </resources>

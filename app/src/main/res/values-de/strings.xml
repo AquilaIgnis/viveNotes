@@ -902,5 +902,5 @@
     <string name="spelling_word">Möglicher Schreibfehler: %1$s</string>
     <string name="spelling_ignore">Einmal ignorieren</string>
     <string name="spelling_add">Zum ViveNotes-Wörterbuch hinzufügen</string>
-    <string name="spelling_rewrite">Ausgegraute Vorschläge lassen sich von Hand schreiben.</string>
+    <string name="spelling_dismiss_guide">Rechtschreibhilfe schließen</string>
 </resources>

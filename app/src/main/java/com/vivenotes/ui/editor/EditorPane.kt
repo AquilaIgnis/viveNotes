@@ -109,7 +109,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.emptyFlow
-import com.vivenotes.data.SpellingChoice
 import com.vivenotes.data.SpellingIssue
 import com.vivenotes.ai.InkTextRegion
 import com.vivenotes.data.PEN_COLORS
@@ -402,8 +401,8 @@ fun EditorPane(
     /** The handwriting's recognized lines, for a screen reader — see [InkDescriptions]. */
     inkRegions: List<InkTextRegion> = emptyList(),
     spellingIssues: List<SpellingIssue> = emptyList(),
-    spellingSuggestions: suspend (SpellingIssue) -> List<SpellingChoice> = { emptyList() },
-    onCorrectSpelling: (SpellingIssue, String) -> Unit = { _, _ -> },
+    spellingEnabled: Boolean = true,
+    spellingSuggestions: suspend (SpellingIssue) -> List<String> = { emptyList() },
     onDismissSpelling: (SpellingIssue, Boolean) -> Unit = { _, _ -> },
     onMoveImages: (Set<String>, Float, Float) -> Unit = { _, _, _ -> },
     onResizeImages: (Set<String>, Float, Float, Float, Float) -> Unit = { _, _, _, _, _ -> },
@@ -668,6 +667,10 @@ fun EditorPane(
      */
     val nonEmpty = remember { mutableStateMapOf<String, Boolean>() }
 
+    var spellingMenu by remember(pageId, spellingEnabled, spellingIssues) { mutableStateOf<SpellingIssue?>(null) }
+    // Erasing the word clears its OCR issue. The guide stays at that place for the rewrite.
+    var spellingGuide by remember(pageId, spellingEnabled) { mutableStateOf<SpellingGuide?>(null) }
+
     /**
      * What is selected on this page, across kinds.
      *
@@ -675,7 +678,6 @@ fun EditorPane(
      * rewrites its bounds: a `StateFlow` write per gesture end is fine, one per frame is not.
      * Cleared with the page, since ids from the last page mean nothing on this one.
      */
-    var spellingMenu by remember(pageId, spellingIssues) { mutableStateOf<SpellingIssue?>(null) }
     var selection by remember(pageId) { mutableStateOf<CanvasSelection?>(null) }
     var vertexEdit by remember(pageId) { mutableStateOf<CurveVertexEdit?>(null) }
     val insertionCurve = selection.curveShape(shapes)?.takeIf { it.lockGroup == null }
@@ -1763,9 +1765,13 @@ fun EditorPane(
                         density = density.density,
                         modifier = Modifier.documentExtent(canvasSize),
                     )
-                    InkSpellingOverlay(
+                    if (spellingEnabled) InkSpellingOverlay(
                         issues = spellingIssues, selected = spellingMenu, onSelect = { spellingMenu = it },
-                        suggestions = spellingSuggestions, correct = onCorrectSpelling, dismiss = onDismissSpelling,
+                        suggestions = spellingSuggestions, onShowGuide = { spellingGuide = it },
+                        dismiss = { issue, all ->
+                            if (spellingGuide?.word == issue.word) spellingGuide = null
+                            onDismissSpelling(issue, all)
+                        },
                         directTaps = brush == null && !erasing && !lassoing && shaping == null &&
                             !laserPointing && !insertingSpace && !equationArmed && !tableArmed && selection == null,
                         zoom = zoom, density = density.density, modifier = Modifier.documentExtent(canvasSize),
@@ -1871,7 +1877,7 @@ fun EditorPane(
                 // page puts down whatever was held — and not the third: it never opens a text
                 // container. What it picked up it can then drag, which the overlay does itself.
                 onFingerTap = tap@ { point ->
-                    if (selection == null && !lassoing && !insertingSpace && shaping == null) {
+                    if (spellingEnabled && selection == null && !lassoing && !insertingSpace && shaping == null) {
                         spellingIssues.at(point, 5f / zoom)?.let {
                             dismissTextInput()
                             spellingMenu = it
@@ -2217,6 +2223,12 @@ fun EditorPane(
                         extras = { SelectAllAction { onCommand(FormatCommand.SelectAll) } },
                     )
                 }
+
+            spellingGuide?.let { guide ->
+                SpellingGuideBubble(guide, pageToView = {
+                    inkPageToView(zoom, density.density, horizontal.value.toFloat(), vertical.value.toFloat())
+                }, onDismiss = { spellingGuide = null })
+            }
 
             pastesLoadingAt.forEach { point ->
                 key(point) {

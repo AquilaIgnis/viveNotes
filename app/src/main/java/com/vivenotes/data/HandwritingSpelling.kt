@@ -13,9 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-data class SpellingChoice(val text: String, val canReplace: Boolean)
-
-data class SpellingIssue(val pageId: String, val generation: Long, val layoutHash: String, val word: InkWord)
+data class SpellingIssue(val pageId: String, val word: InkWord)
 
 internal fun InkWord.targets(strokes: List<PageStroke>): List<PageStroke> {
     val targets = strokes.filter { it.id in strokeIds }
@@ -26,7 +24,7 @@ internal fun InkWord.targets(strokes: List<PageStroke>): List<PageStroke> {
     // The live stroke has full precision. Its compressed input samples are quantized on reload.
     val tolerance = 0.5f
     if (abs(top - bounds.top) > tolerance || abs(bottom - bounds.bottom) > tolerance) return emptyList()
-    if (replaceable && (abs(left - bounds.left) > tolerance || abs(right - bounds.right) > tolerance)) return emptyList()
+    if (wholeStrokeBounds && (abs(left - bounds.left) > tolerance || abs(right - bounds.right) > tolerance)) return emptyList()
     if (targets.any { it.brushFamily == "highlighter" }) return emptyList()
     if (strokes.any { other ->
             other.id !in strokeIds && other.pageBounds?.let {
@@ -43,7 +41,6 @@ class HandwritingSpelling(context: Context) {
     val enabled = _enabled.asStateFlow()
     private val _revision = MutableStateFlow(0L)
     val revision = _revision.asStateFlow()
-    internal val alphabet by lazy { app.assets.open("spelling/lettering.txt").bufferedReader().use { StrokeAlphabet(it) } }
     private val dictionary by lazy {
         try {
             app.assets.open("spelling/en_US.txt").bufferedReader().use(::EnglishSpellingDictionary)

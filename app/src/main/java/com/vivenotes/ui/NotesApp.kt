@@ -2238,7 +2238,7 @@ private fun PageEditor(
         inkRegions = inkDescriptions,
         spellingIssues = viewModel.spellingIssues.collectAsStateWithLifecycle().value.filter { it.pageId == composedPageId },
         spellingSuggestions = viewModel::spellingSuggestions,
-        onCorrectSpelling = viewModel::correctSpelling,
+        spellingEnabled = viewModel.spellingEnabled.collectAsStateWithLifecycle().value,
         onDismissSpelling = viewModel::dismissSpelling,
         onMoveImages = viewModel::moveImages,
         onResizeImages = viewModel::resizeImages,

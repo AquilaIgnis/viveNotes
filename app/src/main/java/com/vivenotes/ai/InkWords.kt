@@ -1,6 +1,7 @@
 package com.vivenotes.ai
 
 import com.vivenotes.ink.InkBounds
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -11,7 +12,8 @@ data class InkWord(
     val right: Float,
     val bottom: Float,
     val strokeIds: List<String>,
-    val replaceable: Boolean,
+    // Keep the wire name used by existing on-device recognition caches.
+    @SerialName("replaceable") val wholeStrokeBounds: Boolean,
 )
 
 internal data class WordStrokes(val bounds: InkBounds, val ids: List<String>)

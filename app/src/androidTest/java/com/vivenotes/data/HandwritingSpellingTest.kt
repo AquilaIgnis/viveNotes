@@ -54,7 +54,7 @@ class HandwritingSpellingTest {
         val first = InkWord("recieve", 0f, 0f, 60f, 18f, listOf("one"), true)
         val second = first.copy(strokeIds = listOf("two"))
         val words = listOf(first, second, first.copy(text = "receive"))
-        val issue = SpellingIssue("page", 1L, "", first)
+        val issue = SpellingIssue("page", first)
         try {
             // Existing installs have these literal keys from the original spelling engine.
             isolated.getSharedPreferences("handwriting_spelling", Context.MODE_PRIVATE).edit()

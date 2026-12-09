@@ -903,5 +903,5 @@
     <string name="spelling_word">Possibile errore: %1$s</string>
     <string name="spelling_ignore">Ignora una volta</string>
     <string name="spelling_add">Aggiungi al dizionario di ViveNotes</string>
-    <string name="spelling_rewrite">Puoi riscrivere a mano i suggerimenti in grigio.</string>
+    <string name="spelling_dismiss_guide">Chiudi l’aiuto ortografico</string>
 </resources>

@@ -45,7 +45,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import android.net.Uri
 import android.util.Log
 import com.vivenotes.data.HandwritingSpelling
-import com.vivenotes.data.SpellingChoice
 import com.vivenotes.data.SpellingIssue
 import com.vivenotes.data.targets
 import com.vivenotes.data.AttachmentStore
@@ -248,9 +247,6 @@ data class CanvasUndoState(
 private sealed interface InkHistoryMutation {
     /** A draw adds these rows; undo hides them and redo restores them. */
     data class AddStrokes(val ids: List<String>) : InkHistoryMutation
-
-    /** A spelling correction swaps these two sets of stroke rows in one transaction. */
-    data class ReplaceWord(val old: List<String>, val new: List<String>) : InkHistoryMutation
 
     /** A whole-object deletion hides these rows; undo restores them. */
     data class EraseStrokes(val ids: List<String>) : InkHistoryMutation
@@ -1831,7 +1827,7 @@ class NotesViewModel(
         state.selectedPageId?.let { InkTextPageRequest(it, inkPageLayout(state.tables)) }
     }.distinctUntilChanged()
 
-    private data class OpenInkReading(val page: InkTextPageRequest, val generation: Long, val regions: List<InkTextRegion>)
+    private data class OpenInkReading(val page: InkTextPageRequest, val regions: List<InkTextRegion>)
 
     /** Search, accessibility and spelling share one cached reading of the current page layout.
      * Accessibility and spelling also request fresh recognition after the pen has been idle.
@@ -1845,11 +1841,11 @@ class NotesViewModel(
                 emit(null)
                 return@transformLatest
             }
-            val (stored, generation) = repository.spellingReading(page.pageId)
+            val stored = repository.inkTextFor(listOf(page.pageId))[page.pageId]
             val row = stored?.takeIf { it.engine == InkTextIndexer.ENGINE && it.layoutHash == page.layout.hash }
             val regions = row?.takeIf { it.status == InkTextStatus.Read }
                 ?.let { InkTextRegionsCodec.decode(it.regionsJson) }.orEmpty()
-            emit(OpenInkReading(page, generation, regions))
+            emit(OpenInkReading(page, regions))
             if (row == null && (describing || checking)) {
                 // A new stroke restarts the quiet interval even when the cache was already empty.
                 strokes.debounce(INK_DESCRIBE_SETTLE_MS).first()
@@ -1871,7 +1867,7 @@ class NotesViewModel(
         emit(withContext(inkDispatcher) {
             val words = reading.regions.flatMap { it.words }
             service.misspellings(reading.page.pageId, words).filter { it.targets(live).isNotEmpty() }
-                .map { SpellingIssue(reading.page.pageId, reading.generation, reading.page.layout.hash, it) }
+                .map { SpellingIssue(reading.page.pageId, it) }
         })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -1880,61 +1876,8 @@ class NotesViewModel(
         if (issue in spellingIssues.value) spelling?.dismiss(issue, all)
     }
 
-    suspend fun spellingSuggestions(issue: SpellingIssue): List<SpellingChoice> {
-        val service = spelling ?: return emptyList()
-        val targets = issue.word.targets(_strokes.value)
-        val source = targets.firstOrNull()
-        val editable = issue.word.replaceable && source != null && targets.all { it.groupId == source.groupId } &&
-            issue.pageId != readOnlyPageId
-        return withContext(inkDispatcher) {
-            service.suggestions(issue.word.text).map { text ->
-                SpellingChoice(text, editable && service.alphabet.render(text, issue.word, source).isNotEmpty())
-            }
-        }
-    }
-
-    fun correctSpelling(issue: SpellingIssue, replacement: String) {
-        val service = spelling ?: return
-        val pageId = issue.pageId
-        if (!issue.word.replaceable || issue !in spellingIssues.value || readOnlyPageId == pageId) return
-        val original = _strokes.value
-        val targets = issue.word.targets(original)
-        val source = targets.firstOrNull() ?: return
-        if (targets.any { it.groupId != source.groupId }) return
-        changePendingInkEdits(pageId, 1)
-        viewModelScope.launch {
-            try {
-                val copies = withContext(inkDispatcher) {
-                    service.alphabet.render(replacement, issue.word, source).map { stroke ->
-                        val entity = InkCodec.encodeCopy(source, stroke, pageId, source.groupId)
-                        entity to PageStroke(entity.id, stroke, brushFamily = entity.brushFamily,
-                            brushVersion = entity.brushVersion, stabilization = entity.stabilization,
-                            colorFollowsTheme = entity.colorFollowsTheme, groupId = entity.groupId)
-                    }
-                }
-                if (copies.isEmpty()) return@launch
-                inkMutations.withLock {
-                    val state = _uiState.value
-                    if (state.selectedPageId != pageId || readOnlyPageId == pageId || original !== _strokes.value ||
-                        !spellingEnabled.value || inkPageLayout(state.tables).hash != issue.layoutHash
-                    ) return@withLock
-                    if (!repository.replaceSpellingInk(issue, copies.map { it.first })) return@withLock
-                    val before = if (_uiState.value.selectedPageId == pageId) _strokes.value else original
-                    val first = before.indexOfFirst { it.id in issue.word.strokeIds }
-                    val after = buildList {
-                        before.forEachIndexed { index, stroke ->
-                            if (index == first) addAll(copies.sortedBy { it.first.id }.map { it.second })
-                            if (stroke.id !in issue.word.strokeIds) add(stroke)
-                        }
-                        if (first < 0) addAll(copies.map { it.second })
-                    }
-                    commitInkEdit(pageId, before, after,
-                        InkHistoryMutation.ReplaceWord(issue.word.strokeIds, copies.map { it.first.id }))
-                }
-            } finally {
-                changePendingInkEdits(pageId, -1)
-            }
-        }
+    suspend fun spellingSuggestions(issue: SpellingIssue): List<String> = withContext(inkDispatcher) {
+        spelling?.suggestions(issue.word.text).orEmpty()
     }
 
     val inkTextProgress: StateFlow<InkTextProgress> =
@@ -4800,11 +4743,6 @@ class NotesViewModel(
         viewModelScope.launch {
             inkMutations.withLock {
                 when (val mutation = entry.mutation) {
-                    is InkHistoryMutation.ReplaceWord -> if (applied) {
-                        repository.toggleSpellingInk(mutation.old, mutation.new)
-                    } else {
-                        repository.toggleSpellingInk(mutation.new, mutation.old)
-                    }
                     is InkHistoryMutation.AddStrokes -> if (applied) {
                         repository.restoreStrokes(mutation.ids)
                     } else {

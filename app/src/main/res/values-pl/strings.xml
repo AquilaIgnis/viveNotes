@@ -937,5 +937,5 @@
     <string name="spelling_word">Możliwy błąd pisowni: %1$s</string>
     <string name="spelling_ignore">Zignoruj raz</string>
     <string name="spelling_add">Dodaj do słownika ViveNotes</string>
-    <string name="spelling_rewrite">Wyszarzone propozycje można wpisać odręcznie.</string>
+    <string name="spelling_dismiss_guide">Zamknij podpowiedź pisowni</string>
 </resources>

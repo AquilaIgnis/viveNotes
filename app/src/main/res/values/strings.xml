@@ -981,5 +981,5 @@
     <string name="spelling_word">Possible misspelling: %1$s</string>
     <string name="spelling_ignore">Ignore once</string>
     <string name="spelling_add">Add to ViveNotes dictionary</string>
-    <string name="spelling_rewrite">Dimmed suggestions can be rewritten by hand.</string>
+    <string name="spelling_dismiss_guide">Dismiss spelling guide</string>
 </resources>

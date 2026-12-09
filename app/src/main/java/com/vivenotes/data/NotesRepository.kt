@@ -340,10 +340,6 @@ class NotesRepository(
             .associateBy { it.pageId }
     }
 
-    suspend fun spellingReading(pageId: String) = db.withTransaction {
-        inkText.byPageIds(listOf(pageId)).firstOrNull() to inkText.generation(pageId)
-    }
-
     suspend fun inkTextGeneration(pageId: String): Long = inkText.generation(pageId)
 
     /** Saves only if no ink mutation committed while recognition was running. */
@@ -978,35 +974,6 @@ class NotesRepository(
         stroke.copy(seq = ink.nextSeq(stroke.pageId)).also { ink.insert(it) }
     }.also { added ->
         DebugLog.d(DebugLog.DB) { "Added stroke ${added.id} to page ${added.pageId} (seq ${added.seq})" }
-    }
-
-    /** Replace whole source strokes only while the recognition snapshot is still current. */
-    suspend fun replaceSpellingInk(issue: SpellingIssue, replacements: List<InkStrokeEntity>): Boolean =
-        db.withTransaction {
-            if (replacements.isEmpty() || replacements.any { it.pageId != issue.pageId } ||
-                inkText.generation(issue.pageId) != issue.generation ||
-                inkText.byPageIds(listOf(issue.pageId)).firstOrNull()?.layoutHash != issue.layoutHash
-            ) return@withTransaction false
-            val original = issue.word.strokeIds.chunked(SQLITE_BIND_CHUNK).flatMap { ink.byIds(it) }
-            if (original.isEmpty() || original.size != issue.word.strokeIds.size ||
-                original.any { it.pageId != issue.pageId || it.deletedAt != null }
-            ) return@withTransaction false
-            clearReplaceableStarter()
-            val now = clock()
-            checkpointBeforeInkMutation(issue.pageId, now)
-            issue.word.strokeIds.chunked(SQLITE_BIND_CHUNK).forEach { ink.softDelete(it, now) }
-            // Replacing a word keeps its place among the original lines for temporal OCR.
-            // Ties within this block use the normal id ordering on every device.
-            val sequence = original.minOf { it.seq }
-            ink.insert(replacements.map { it.copy(seq = sequence) })
-            inkText.deleteForPage(issue.pageId)
-            inkText.bumpGeneration(issue.pageId)
-            true
-        }
-
-    suspend fun toggleSpellingInk(remove: List<String>, restore: List<String>) = db.withTransaction {
-        eraseStrokes(remove)
-        restoreStrokes(restore)
     }
 
     /** Appends a copied selection as one contiguous draw-order block. */

@@ -178,7 +178,7 @@ class InkTextIndexerTest {
     }
 
     @Test
-    fun spellingUsesTheSharedReadingEvenWithSearchOffAndReplacesOnlyOnce() = runBlocking {
+    fun spellingUsesTheSharedReadingWithSearchOffAndPreservesInk() = runBlocking {
         val word = "recieve"
         val engine = TextEngine {
             TextRecognitionResult(word, .99f, (0..word.length).map { it.toFloat() / word.length },
@@ -190,14 +190,10 @@ class InkTextIndexerTest {
         indexer.request(listOf(request))
         indexer.awaitIdle()
         assertFalse(indexer.progress.value.enabled)
-        val (reading, generation) = repository.spellingReading(pageId)
-        val target = InkTextRegionsCodec.decode(reading!!.regionsJson).single().words.single()
-        val issue = SpellingIssue(pageId, generation, request.layout.hash, target)
-        val newInk = listOf(stroke("replacement", 10f, 20f))
-        assertTrue(repository.replaceSpellingInk(issue, newInk))
-        assertFalse(repository.replaceSpellingInk(issue, newInk))
-        assertEquals(listOf("replacement"), repository.inkFor(pageId).map { it.id })
-        repository.toggleSpellingInk(listOf("replacement"), target.strokeIds)
+        val reading = repository.inkTextFor(listOf(pageId)).getValue(pageId)
+        val target = InkTextRegionsCodec.decode(reading.regionsJson).single().words.single()
+        assertEquals(word, target.text)
+        assertEquals(listOf("first"), target.strokeIds)
         assertEquals(listOf("first"), repository.inkFor(pageId).map { it.id })
     }
 

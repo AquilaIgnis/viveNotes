@@ -931,5 +931,5 @@
     <string name="spelling_word">Posible error ortográfico: %1$s</string>
     <string name="spelling_ignore">Ignorar una vez</string>
     <string name="spelling_add">Añadir al diccionario de ViveNotes</string>
-    <string name="spelling_rewrite">Puedes escribir a mano las sugerencias atenuadas.</string>
+    <string name="spelling_dismiss_guide">Cerrar la ayuda de ortografía</string>
 </resources>
