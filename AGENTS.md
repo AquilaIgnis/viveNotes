@@ -27,8 +27,9 @@ Before planning, diagnosing, or modifying this project:
 # OneNote converter
 
 File ▸ Import ▸ Notebook converts OneNote files with a Rust library from
-`~/repos/viveHub/converter/vive-converter` (with `onenote.rs` beside it). `app/build.gradle.kts`
-builds it with cargo-ndk, so builds need Rust, the two Android targets and `cargo-ndk`.
+`~/repos/viveHub/converter/vive-converter`; its parser comes from crates.io. `app/build.gradle.kts`
+builds it with cargo-ndk (`--locked`, so the checkout's `Cargo.lock` must be current), and builds
+need Rust, the two Android targets and `cargo-ndk`.
 
 - A release build fails without the checkout, rather than shipping without OneNote import. Debug
   builds leave the library out with a warning.

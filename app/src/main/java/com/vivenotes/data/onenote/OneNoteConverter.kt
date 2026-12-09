@@ -80,7 +80,7 @@ internal object OneNoteConverter {
     }
 
     /**
-     * `Java_com_vivenotes_data_onenote_OneNoteConverter_convert` in the converter's `android.rs`:
+     * `Java_com_vivenotes_data_onenote_OneNoteConverter_convert` in the converter's `native.rs`:
      * renaming this package, class or method breaks the call when it is made, not when it builds.
      */
     @JvmStatic

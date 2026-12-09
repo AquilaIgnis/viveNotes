@@ -119,9 +119,8 @@ abstract class NameBundleTask : DefaultTask() {
 }
 
 /**
- * The OneNote converter's checkout, `github.com/CrownByte0b/vive-converter`, with
- * `github.com/msiemens/onenote.rs` cloned beside it as `onenote.rs`: the converter's Cargo.toml
- * names the parser by that relative path. File ▸ Import ▸ Notebook hands every file that is not a
+ * The OneNote converter's checkout, `github.com/CrownByte0b/vive-converter`. Its parser,
+ * `onenote_parser`, comes from crates.io. File ▸ Import ▸ Notebook hands every file that is not a
  * `.vive` to its Rust library.
  *
  * `-PviveConverterDir=…` (or the same key in `local.properties`) moves it. `-PnoOneNote` builds
@@ -183,9 +182,8 @@ abstract class ViveConverterTask : DefaultTask() {
         }
         if (!File(checkout, "Cargo.toml").isFile) {
             val missing = "There is no OneNote converter at $checkout. Clone " +
-                "github.com/CrownByte0b/vive-converter there, with github.com/msiemens/onenote.rs " +
-                "beside it as onenote.rs; or set viveConverterDir; or pass -PnoOneNote to build " +
-                "without OneNote import."
+                "github.com/CrownByte0b/vive-converter there; or set viveConverterDir; or pass " +
+                "-PnoOneNote to build without OneNote import."
             if (required.get()) throw GradleException(missing)
             logger.warn("$missing This build leaves OneNote import out.")
             return
@@ -200,7 +198,7 @@ abstract class ViveConverterTask : DefaultTask() {
                 listOf("cargo", "ndk") +
                     abis.get().flatMap { abi -> listOf("-t", abi) } +
                     listOf("--platform", platform.get().toString()) +
-                    listOf("build", "--profile", "android", "--lib") +
+                    listOf("build", "--locked", "--profile", "android", "--lib") +
                     listOf("--target-dir", File(checkout, "target").path),
             )
         }
@@ -368,12 +366,7 @@ androidComponents {
             "buildViveConverter${variant.name.replaceFirstChar(Char::uppercaseChar)}",
         ) {
             converter.set(checkout)
-            sources.from(
-                fileTree(checkout) { include("src/**", "Cargo.toml", "Cargo.lock") },
-                fileTree(File(checkout.parentFile, "onenote.rs/crates")) {
-                    exclude("**/target/**", "*/tests/**", "*/benches/**")
-                },
-            )
+            sources.from(fileTree(checkout) { include("src/**", "Cargo.toml", "Cargo.lock") })
             abis.set(if (release) releaseAbis else allAbis)
             platform.set(variant.minSdk.apiLevel)
             required.set(release)
