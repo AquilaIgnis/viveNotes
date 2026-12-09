@@ -2,6 +2,7 @@ package com.vivenotes.ui
 
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import com.vivenotes.data.DrawTool
 import com.vivenotes.data.PenPreset
 import com.vivenotes.data.StylusAction
@@ -11,11 +12,11 @@ import com.vivenotes.data.StylusKeys
 /**
  * The stylus's own buttons — the barrel buttons and, on pens that have one, the tail sensor.
  *
- * They arrive as key events, not motion events. Since Android 14 the platform reports a stylus
- * button as `KEYCODE_STYLUS_BUTTON_*`, whether the pen is hovering or touching, so this is ordinary
- * key dispatch. Before Android 14 a digitizer pen's barrel button is only motion-event button state,
- * which this does not read, so on Android 12 and 13 only pens with keycodes of their own reach it:
- * the Bluetooth pens below.
+ * Most arrive as key events. Since Android 14 the platform reports a stylus button as
+ * `KEYCODE_STYLUS_BUTTON_*`, whether the pen is hovering or touching, and Bluetooth pens send
+ * keycodes of their own. A digitizer pen's button can also reach the app only as motion-event button
+ * state: before Android 14 always, and on Samsung's S Pen still on Android 16, because One UI keeps
+ * the key for itself. [StylusButtonState] turns that state back into the key it stands for.
  *
  * The pen counts its own clicks: a single click, a double click and a long press arrive as different
  * keycodes, because the firmware has already done the timing. So there is no double-press window
@@ -69,14 +70,32 @@ private fun NotesViewModel.boundStylusAction(keyCode: Int): StylusAction? =
  * one click and three clicks on the Lenovo pen deliver *only* the up. A dialog is a window of its own
  * as well, whose keys never reach the activity.
  */
-internal fun NotesViewModel.captureStylusKey(event: KeyEvent): Boolean {
-    val outcome = stylusKeyCapture(
-        capturing = capturingStylusKey.value,
-        keyCode = event.keyCode,
-        up = event.action == KeyEvent.ACTION_UP,
-        repeatCount = event.repeatCount,
-        fromKeyboard = event.device?.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC,
-    )
+internal fun NotesViewModel.captureStylusKey(event: KeyEvent): Boolean = captureStylusKey(
+    keyCode = event.keyCode,
+    up = event.action == KeyEvent.ACTION_UP,
+    repeatCount = event.repeatCount,
+    fromKeyboard = event.device?.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC,
+)
+
+/**
+ * A barrel button let go that only motion events reported; [keyCode] is the key it stands for, from
+ * [StylusButtonState]. Learned if a row's gear is waiting, acted on otherwise. That is the key-up
+ * path without the claiming: there is no down-press to claim, and the motion event still goes on to
+ * the canvas.
+ */
+internal fun NotesViewModel.releaseStylusButton(keyCode: Int) {
+    if (!captureStylusKey(keyCode, up = true, repeatCount = 0, fromKeyboard = false)) {
+        handleStylusButton(keyCode)
+    }
+}
+
+private fun NotesViewModel.captureStylusKey(
+    keyCode: Int,
+    up: Boolean,
+    repeatCount: Int,
+    fromKeyboard: Boolean,
+): Boolean {
+    val outcome = stylusKeyCapture(capturingStylusKey.value, keyCode, up, repeatCount, fromKeyboard)
     when (outcome) {
         StylusKeyCapture.Ignore -> return false
         StylusKeyCapture.Consume -> Unit
@@ -190,6 +209,66 @@ internal fun stylusPressFor(keyCode: Int, learned: StylusKeys = StylusKeys()): S
         KEYCODE_PEN_THREE_CLICK -> StylusPress.Triple
         else -> null
     }
+
+/**
+ * The key a motion event's stylus button bit stands for, or null if [buttonState] holds neither. The
+ * first button wins when both are set.
+ */
+internal fun stylusButtonKey(buttonState: Int): Int? = when {
+    buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY != 0 -> KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY
+    buttonState and MotionEvent.BUTTON_STYLUS_SECONDARY != 0 -> KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY
+    else -> null
+}
+
+/**
+ * Reads a barrel button that only shows up in [MotionEvent.getButtonState].
+ *
+ * Measured on a Galaxy S25 Ultra (Android 16) and reported from a Galaxy Tab S6 Lite: the digitizer
+ * `sec_e-pen` sends `BTN_STYLUS`, the key layout maps it to `KEYCODE_STYLUS_BUTTON_PRIMARY`, and the
+ * key never reaches the app. All that arrives is `BUTTON_STYLUS_PRIMARY` set on the hover or touch
+ * events while the button is down. Letting go of the button counts as the key's up, because the key
+ * path also acts at up.
+ *
+ * There is no click count. Each click of a double click is a separate press and release, because this
+ * pen's firmware does no counting, so every click reads as the key's single click.
+ *
+ * A device that delivers the stylus key itself is left to the key path from then on, so a press is
+ * not counted twice. Its key arrives before the motion event that clears the bit, because keys are
+ * delivered at once and motion waits for the next frame.
+ *
+ * Pure apart from the constants, so the JVM tests can run it.
+ */
+internal class StylusButtonState {
+
+    /** The stylus bits each device last reported. */
+    private val held = HashMap<Int, Int>()
+
+    /** Devices that send stylus keys of their own. */
+    private val sendsKeys = HashSet<Int>()
+
+    fun onKey(deviceId: Int, keyCode: Int) {
+        if (keyCode in STYLUS_KEYCODES) sendsKeys += deviceId
+    }
+
+    /** The key a button this event let go of stands for, or null if none was let go. */
+    fun onPointer(deviceId: Int, buttonState: Int): Int? {
+        if (deviceId in sendsKeys) return null
+        val now = buttonState and STYLUS_BITS
+        val before = held.put(deviceId, now) ?: 0
+        return stylusButtonKey(before and now.inv())
+    }
+
+    private companion object {
+        const val STYLUS_BITS = MotionEvent.BUTTON_STYLUS_PRIMARY or MotionEvent.BUTTON_STYLUS_SECONDARY
+
+        val STYLUS_KEYCODES = setOf(
+            KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY,
+            KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY,
+            KeyEvent.KEYCODE_STYLUS_BUTTON_TERTIARY,
+            KeyEvent.KEYCODE_STYLUS_BUTTON_TAIL,
+        )
+    }
+}
 
 /** Pen 1, the notebook's default — [DrawTool.Pen] is indexed from zero. */
 private const val FIRST_PEN = 0

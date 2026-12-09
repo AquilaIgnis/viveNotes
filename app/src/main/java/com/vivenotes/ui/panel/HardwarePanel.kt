@@ -335,11 +335,8 @@ private fun ColumnScope.PenButtonTest(probe: StylusProbe, learned: StylusKeys) {
 /** One event: its codes, the device that sent it, and what this app makes of it. */
 @Composable
 private fun ProbeRow(event: ProbeEvent, learned: StylusKeys) {
-    val verdict = when (event) {
-        is ProbeEvent.Key -> event.press(learned)?.let {
-            stringResource(R.string.hardware_button_test_read, stringResource(it.label))
-        }
-        is ProbeEvent.Pointer -> null
+    val verdict = event.press(learned)?.let {
+        stringResource(R.string.hardware_button_test_read, stringResource(it.label))
     }
     val notRead = when (event) {
         is ProbeEvent.Key -> R.string.hardware_button_test_not_read

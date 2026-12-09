@@ -98,6 +98,9 @@ internal sealed interface ProbeEvent {
     val id: Long
     val device: String
 
+    /** Which binding this presses, by the same rule dispatch uses; null if none. */
+    fun press(learned: StylusKeys): StylusPress?
+
     data class Key(
         override val id: Long,
         val keyCode: Int,
@@ -105,8 +108,7 @@ internal sealed interface ProbeEvent {
         val scanCode: Int,
         override val device: String,
     ) : ProbeEvent {
-        /** Which binding this key presses, by the same rule dispatch uses; null if none. */
-        fun press(learned: StylusKeys): StylusPress? = stylusPressFor(keyCode, learned)
+        override fun press(learned: StylusKeys): StylusPress? = stylusPressFor(keyCode, learned)
     }
 
     data class Pointer(
@@ -118,6 +120,10 @@ internal sealed interface ProbeEvent {
     ) : ProbeEvent {
         /** Whether this carries anything a button could have caused. */
         val pressed: Boolean get() = buttonState != 0 || action >= SAMSUNG_PEN_DOWN
+
+        /** The press a held stylus button makes when it is let go — `StylusButtonState`. */
+        override fun press(learned: StylusKeys): StylusPress? =
+            stylusButtonKey(buttonState)?.let { stylusPressFor(it, learned) }
     }
 }
 
@@ -153,10 +159,8 @@ internal fun List<ProbeEvent>.report(
     for (event in this@report) {
         append(event.codeLine(keyName)).append("  [").append(event.device).append("]  ")
         appendLine(
-            when (event) {
-                is ProbeEvent.Key -> event.press(learned)?.let { "read as ${it.name.lowercase()} click" } ?: "not read"
-                is ProbeEvent.Pointer -> if (event.pressed) "not read" else "no button"
-            },
+            event.press(learned)?.let { "read as ${it.name.lowercase()} click" }
+                ?: if (event is ProbeEvent.Pointer && !event.pressed) "no button" else "not read",
         )
     }
 }.trimEnd()

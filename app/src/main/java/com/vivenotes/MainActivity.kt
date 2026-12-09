@@ -18,11 +18,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.vivenotes.keyboard.ShortcutScope
 import com.vivenotes.ui.NotesApp
 import com.vivenotes.ui.NotesViewModel
+import com.vivenotes.ui.StylusButtonState
 import com.vivenotes.ui.captureStylusKey
 import com.vivenotes.ui.handleShortcut
 import com.vivenotes.ui.claimsStylusButton
 import com.vivenotes.ui.handleStylusButton
 import com.vivenotes.ui.record
+import com.vivenotes.ui.releaseStylusButton
 import com.vivenotes.ui.shortcutGroups
 import com.vivenotes.ui.theme.ViveNotesTheme
 import kotlinx.coroutines.awaitCancellation
@@ -32,6 +34,9 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     private lateinit var viewModel: NotesViewModel
+
+    /** A pen button seen only in touch and hover events — see `ui/StylusButtons.kt`. */
+    private val stylusButtons = StylusButtonState()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -117,6 +122,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         viewModel.stylusProbe.record(event)
+        stylusButtons.onKey(event.deviceId, event.keyCode)
         return viewModel.captureStylusKey(event) ||
             viewModel.handleShortcut(event, ShortcutScope.Anywhere) ||
             super.dispatchKeyEvent(event)
@@ -125,15 +131,22 @@ class MainActivity : ComponentActivity() {
     /**
      * The pen button test watches every touch and hover here, ahead of the canvas, and claims none
      * of them — see `ui/StylusProbe.kt`.
+     *
+     * A pen button that arrives only as button state is read here too, after the event has done its
+     * work: a stroke the release ends is finished with the tool it began with.
      */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         viewModel.stylusProbe.record(ev)
-        return super.dispatchTouchEvent(ev)
+        return super.dispatchTouchEvent(ev).also { readStylusButton(ev) }
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         viewModel.stylusProbe.record(ev)
-        return super.dispatchGenericMotionEvent(ev)
+        return super.dispatchGenericMotionEvent(ev).also { readStylusButton(ev) }
+    }
+
+    private fun readStylusButton(ev: MotionEvent) {
+        stylusButtons.onPointer(ev.deviceId, ev.buttonState)?.let(viewModel::releaseStylusButton)
     }
 
     /**

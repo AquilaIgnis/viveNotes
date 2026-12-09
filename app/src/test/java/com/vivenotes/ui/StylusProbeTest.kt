@@ -180,7 +180,7 @@ class StylusProbeTest {
             listOf(
                 "ViveNotes 1.0 · Samsung SM-P613 · Android 14 (API 34)",
                 "HOVER_MOVE stylus  buttons none  [sec_e-pen]  no button",
-                "HOVER_MOVE stylus  buttons 0x20 STYLUS_PRIMARY  [sec_e-pen]  not read",
+                "HOVER_MOVE stylus  buttons 0x20 STYLUS_PRIMARY  [sec_e-pen]  read as single click",
                 "KEY 308 STYLUS_BUTTON_PRIMARY ↑  scan 331  [sec_e-pen]  read as single click",
             ),
             report.lines(),
