@@ -291,7 +291,19 @@ data class PenPreset(
 
         /** 0 is off in both cases: no pressure response, no smoothing. */
         const val MAX_PRESSURE = 5
-        const val MAX_STABILIZATION = 5
+
+        /** The highest stored stabilization level. It is not the strongest — see [STABILIZATION_STEPS]. */
+        const val MAX_STABILIZATION = 6
+
+        /**
+         * Stored stabilization levels in the order the stepper offers them, lightest first.
+         *
+         * Level 6 (a 5 ms window) is lighter than level 1 (20 ms) but was added after 1–5 had been
+         * stored on strokes. A level's meaning cannot change, so it takes the next free number and
+         * the stepper shows it second, right after off. The stepper displays a position in this list,
+         * and the pen and every stroke store the level.
+         */
+        val STABILIZATION_STEPS = listOf(0, 6, 1, 2, 3, 4, 5)
 
         /** What each pen starts as. Different colours, because swapping colour is why there are three. */
         private val STARTING_COLORS = listOf(0xFF000000, 0xFFE53935, 0xFF1E88E5).map { it.toInt() }

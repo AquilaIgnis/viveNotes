@@ -1,0 +1,165 @@
+{
+  "strokes": 2202,
+  "windows": [
+    {
+      "window": "raw",
+      "realStray": {
+        "mean": 1.0396306497383943E-4,
+        "p50": 0,
+        "p90": 2.8902665E-4,
+        "p99": 0.0017737318,
+        "max": 0.010634176,
+        "samples": 156515
+      },
+      "jitterRms_slow40_amp0.25": 0.12579201691236144,
+      "jitterRms_med136_amp0.25": 0.1348344858286203,
+      "cornerCut_med136": 0,
+      "cornerCut_fast421": 0,
+      "tremorWobble_10Hz": 2.9659271
+    },
+    {
+      "window": "1 ms",
+      "realStray": {
+        "mean": 7.184020319482113E-5,
+        "p50": 0,
+        "p90": 2.8461218E-5,
+        "p99": 0.0015640762,
+        "max": 0.027481154,
+        "samples": 156515
+      },
+      "jitterRms_slow40_amp0.25": 0.11784126608107857,
+      "jitterRms_med136_amp0.25": 0.12330665064789416,
+      "cornerCut_med136": 0,
+      "cornerCut_fast421": 0.033477806,
+      "tremorWobble_10Hz": 2.9575882
+    },
+    {
+      "window": "2 ms",
+      "realStray": {
+        "mean": 6.783467922786346E-5,
+        "p50": 0,
+        "p90": 0,
+        "p99": 0.0015640762,
+        "max": 0.09435286,
+        "samples": 156515
+      },
+      "jitterRms_slow40_amp0.25": 0.11021224339296881,
+      "jitterRms_med136_amp0.25": 0.11210593470796171,
+      "cornerCut_med136": 0,
+      "cornerCut_fast421": 0.101864845,
+      "tremorWobble_10Hz": 2.949112
+    },
+    {
+      "window": "3 ms",
+      "realStray": {
+        "mean": 7.669493360612406E-5,
+        "p50": 0,
+        "p90": 0,
+        "p99": 0.0015314873,
+        "max": 0.13878265,
+        "samples": 156515
+      },
+      "jitterRms_slow40_amp0.25": 0.09935062805569603,
+      "jitterRms_med136_amp0.25": 0.10142591899249756,
+      "cornerCut_med136": 0.0066296495,
+      "cornerCut_fast421": 0.17367905,
+      "tremorWobble_10Hz": 2.940483
+    },
+    {
+      "window": "5 ms",
+      "realStray": {
+        "mean": 1.5284725051716342E-4,
+        "p50": 0,
+        "p90": 0,
+        "p99": 0.0023643877,
+        "max": 0.20383066,
+        "samples": 156515
+      },
+      "jitterRms_slow40_amp0.25": 0.08425634854332084,
+      "jitterRms_med136_amp0.25": 0.0832519704598819,
+      "cornerCut_med136": 0.053210866,
+      "cornerCut_fast421": 0.3232014,
+      "tremorWobble_10Hz": 2.9227219
+    },
+    {
+      "window": "8 ms",
+      "realStray": {
+        "mean": 4.8766807320294806E-4,
+        "p50": 0,
+        "p90": 0,
+        "p99": 0.014224999,
+        "max": 0.3112967,
+        "samples": 156515
+      },
+      "jitterRms_slow40_amp0.25": 0.06965541119967988,
+      "jitterRms_med136_amp0.25": 0.06769598923113992,
+      "cornerCut_med136": 0.1349661,
+      "cornerCut_fast421": 0.55003315,
+      "tremorWobble_10Hz": 2.894699
+    },
+    {
+      "window": "10 ms",
+      "realStray": {
+        "mean": 0.001053105310044498,
+        "p50": 0,
+        "p90": 0,
+        "p99": 0.029341556,
+        "max": 0.38388804,
+        "samples": 156515
+      },
+      "jitterRms_slow40_amp0.25": 0.06416551143642828,
+      "jitterRms_med136_amp0.25": 0.062449859157731366,
+      "cornerCut_med136": 0.18551083,
+      "cornerCut_fast421": 0.6999262,
+      "tremorWobble_10Hz": 2.87352
+    },
+    {
+      "window": "15 ms",
+      "realStray": {
+        "mean": 0.005436390907153575,
+        "p50": 0,
+        "p90": 0.017411117,
+        "p99": 0.0842641,
+        "max": 0.55991286,
+        "samples": 156515
+      },
+      "jitterRms_slow40_amp0.25": 0.05072133331196105,
+      "jitterRms_med136_amp0.25": 0.05090460730863495,
+      "cornerCut_med136": 0.30953944,
+      "cornerCut_fast421": 1.0738543,
+      "tremorWobble_10Hz": 2.8130417
+    },
+    {
+      "window": "20 ms",
+      "realStray": {
+        "mean": 0.015260649895546548,
+        "p50": 0,
+        "p90": 0.05149455,
+        "p99": 0.1547991,
+        "max": 0.6844061,
+        "samples": 156515
+      },
+      "jitterRms_slow40_amp0.25": 0.043678658257110634,
+      "jitterRms_med136_amp0.25": 0.04517972664493911,
+      "cornerCut_med136": 0.4323887,
+      "cornerCut_fast421": 1.446566,
+      "tremorWobble_10Hz": 2.6566963
+    },
+    {
+      "window": "40 ms",
+      "realStray": {
+        "mean": 0.10220968302016686,
+        "p50": 0.048703466,
+        "p90": 0.2809311,
+        "p99": 0.60353804,
+        "max": 1.9561718,
+        "samples": 156515
+      },
+      "jitterRms_slow40_amp0.25": 0.0365584028252789,
+      "jitterRms_med136_amp0.25": 0.036791354274307436,
+      "cornerCut_med136": 0.9171567,
+      "cornerCut_fast421": 2.9359643,
+      "tremorWobble_10Hz": 2.3179512
+    }
+  ]
+}

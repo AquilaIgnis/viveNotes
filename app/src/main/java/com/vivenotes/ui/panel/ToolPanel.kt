@@ -548,7 +548,28 @@ private val PANEL_BUTTON_HEIGHT = ButtonDefaults.ExtraSmallContainerHeight
  * stepping from 5 to 0 would be five, and it shows the whole range at once.
  */
 @Composable
-fun PanelStepper(field: String, value: Int, range: IntRange, onPick: (Int) -> Unit) {
+fun PanelStepper(field: String, value: Int, range: IntRange, onPick: (Int) -> Unit) =
+    PanelStepper(field, value, range.toList(), { it }, onPick)
+
+/**
+ * The same chip, over stored values that are not in display order.
+ *
+ * The chip and menu show each value's position in [steps], and [onPick] receives the value itself.
+ * Stabilization needs this: its levels are frozen once stored on a stroke, so a lighter level added
+ * later takes a higher number but is listed before the heavier ones.
+ */
+@Composable
+fun PanelStepper(field: String, value: Int, steps: List<Int>, onPick: (Int) -> Unit) =
+    PanelStepper(field, value, steps, { steps.indexOf(it).takeIf { i -> i >= 0 } ?: it }, onPick)
+
+@Composable
+private fun PanelStepper(
+    field: String,
+    value: Int,
+    options: List<Int>,
+    display: (Int) -> Int,
+    onPick: (Int) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         Box(
@@ -562,15 +583,16 @@ fun PanelStepper(field: String, value: Int, range: IntRange, onPick: (Int) -> Un
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = value.toString(),
+                text = display(value).toString(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            range.forEach { option ->
+            options.forEach { option ->
+                val shown = display(option)
                 DropdownMenuItem(
-                    text = { Text(if (option == 0) stringResource(R.string.panel_stepper_off) else option.toString()) },
+                    text = { Text(if (shown == 0) stringResource(R.string.panel_stepper_off) else shown.toString()) },
                     onClick = {
                         open = false
                         onPick(option)

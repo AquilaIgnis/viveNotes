@@ -172,7 +172,7 @@ class InkCodecTest {
         // The whole point: the stepper was stored and never applied. Off must be rougher than on,
         // measured on the mesh rather than on the setting that produced it.
         val off = wobbleOf(strokeAt(0))
-        val most = wobbleOf(strokeAt(PenPreset.MAX_STABILIZATION))
+        val most = wobbleOf(strokeAt(PenPreset.STABILIZATION_STEPS.last()))
 
         assertTrue(
             "stabilization did nothing: off=$off max=$most",
@@ -183,14 +183,29 @@ class InkCodecTest {
     @Test
     fun theScaleIsMonotonicAndNeverReversesItself() {
         // A stepper whose middle settings undid each other would be worse than none. Equal is
-        // allowed — the window saturates against a fast tremor — but rougher is not.
-        val wobbles = (0..PenPreset.MAX_STABILIZATION).map { wobbleOf(strokeAt(it)) }
+        // allowed — the window saturates against a fast tremor — but rougher is not. In stepper
+        // order, not level order: level 6 is lighter than level 1.
+        val steps = PenPreset.STABILIZATION_STEPS
+        val wobbles = steps.map { wobbleOf(strokeAt(it)) }
         wobbles.zipWithNext().forEachIndexed { index, (lower, higher) ->
             assertTrue(
-                "level ${index + 1} is shakier than level $index: $wobbles",
+                "level ${steps[index + 1]} is shakier than level ${steps[index]}: $steps -> $wobbles",
                 higher <= lower + 0.01f,
             )
         }
+    }
+
+    @Test
+    fun theStepperOffersEveryLevelOnceWithFiveMillisecondsFirst() {
+        assertEquals(
+            (0..PenPreset.MAX_STABILIZATION).toList(),
+            PenPreset.STABILIZATION_STEPS.sorted(),
+        )
+        assertEquals(6, PenPreset.STABILIZATION_STEPS[1])
+        assertEquals(
+            BrushFamily.InputModel.SlidingWindowModel(5L, 180),
+            InkCodec.inputModelFor(6),
+        )
     }
 
     @Test
@@ -213,11 +228,11 @@ class InkCodecTest {
     @Test
     fun aStoredStrokeIsRebuiltWithTheLevelItWasDrawnAt() {
         // Not the pen's current level: the pen moves on, the ink must not.
-        val pen = PenPreset(stabilization = PenPreset.MAX_STABILIZATION, thickness = 2f)
+        val pen = PenPreset(stabilization = PenPreset.STABILIZATION_STEPS.last(), thickness = 2f)
         val drawn = Stroke(InkCodec.brushFor(pen), shakyLine())
         val row = InkCodec.encode(drawn, pageId = "page", seq = 0, pen = pen, now = 1L)
 
-        assertEquals(PenPreset.MAX_STABILIZATION, row.stabilization)
+        assertEquals(PenPreset.STABILIZATION_STEPS.last(), row.stabilization)
         val restored = InkCodec.decode(row)
         assertNotNull(restored)
         assertEquals(

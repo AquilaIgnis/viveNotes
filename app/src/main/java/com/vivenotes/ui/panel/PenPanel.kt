@@ -160,7 +160,7 @@ fun ColumnScope.PenPanelContent(
         label = stringResource(R.string.pen_stabilization),
         info = stringResource(R.string.pen_stabilization_info),
     ) {
-        PanelStepper("Stabilization", pen.stabilization, 0..PenPreset.MAX_STABILIZATION) {
+        PanelStepper("Stabilization", pen.stabilization, PenPreset.STABILIZATION_STEPS) {
             onChange(pen.copy(stabilization = it))
         }
     }

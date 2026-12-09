@@ -118,6 +118,14 @@ object InkCodec {
      * row stores, so the level → window table is what its meaning depends on. A different curve is a
      * new level, never an edit to this one.
      *
+     * Level 6 is that rule in use: a 5 ms window, lighter than level 1, so the stepper shows it
+     * before 1 ([PenPreset.STABILIZATION_STEPS]). It was measured on a Lenovo TB370FU against 2,202
+     * real strokes (2026-12-09). That pen samples about every 4 ms, so a 1–2 ms window would be raw
+     * under another name. 5 ms is the one distinct step below 20: it removes a third of ±0.25 dp
+     * jitter, where 20 ms removes two thirds. At 421 dp/s it cuts 0.3 dp off a sharp corner, where
+     * 20 ms cuts 1.45 dp, about a stroke width. A build older than this level clamps it to 5, so it
+     * draws those strokes at 120 ms.
+     *
      * The residual risk is accepted rather than solved: an input model is the library's to define,
      * so an Ink upgrade that changes what `SlidingWindowModel(40, 180)` means will reshape old ink,
      * and there is no equivalent of the brush version pin for it.
@@ -127,6 +135,7 @@ object InkCodec {
             // Off means off: the raw samples, with none of Ink's own smoothing. Visibly rougher than
             // the default, which is the honest meaning of a zero on this stepper.
             0 -> BrushFamily.InputModel.PASSTHROUGH_MODEL
+            6 -> slidingWindow(5L)
             1 -> slidingWindow(20L)
             2 -> slidingWindow(40L)
             3 -> slidingWindow(60L)

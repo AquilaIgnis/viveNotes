@@ -1365,7 +1365,8 @@ class NotebookTransferManager(
             row.brushFamily.length > MAX_FORMAT_CHARS || (row.groupId?.length ?: 0) > MAX_ID_CHARS ||
             !row.sizeDp.isFinite() || row.sizeDp <= 0f || row.sizeDp > 1_000f ||
             !row.epsilon.isFinite() || row.epsilon <= 0f || row.epsilon > 100f ||
-            row.stabilization !in 0..5 || row.points.isEmpty() || row.points.size > MAX_POINT_BYTES ||
+            row.stabilization !in 0..PenPreset.MAX_STABILIZATION ||
+            row.points.isEmpty() || row.points.size > MAX_POINT_BYTES ||
             row.enc != InkCodec.ENCODING || !InkCodec.hasValidInputData(row.points) ||
             listOf(row.minX, row.minY, row.maxX, row.maxY).any { !it.isFinite() } ||
             row.minX > row.maxX || row.minY > row.maxY
