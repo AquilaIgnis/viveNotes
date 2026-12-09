@@ -2,7 +2,8 @@ package com.vivenotes.math
 
 import android.content.Context
 import android.util.Log
-import com.vivenotes.pythonRuntime
+import com.chaquo.python.Python
+import com.chaquo.python.android.AndroidPlatform
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -161,7 +162,16 @@ class SympyMathEngine(
         }
     }
 
-    private fun module() = pythonRuntime(appContext).getModule(PYTHON_MODULE)
+    private fun module() = python().getModule(PYTHON_MODULE)
+
+    private fun python(): Python {
+        if (!Python.isStarted()) {
+            synchronized(Python::class.java) {
+                if (!Python.isStarted()) Python.start(AndroidPlatform(appContext))
+            }
+        }
+        return Python.getInstance()
+    }
 
     private companion object {
         const val PYTHON_MODULE = "math_engine"

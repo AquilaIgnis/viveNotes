@@ -3,11 +3,10 @@ package com.vivenotes.data
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
-import com.chaquo.python.PyException
-import com.vivenotes.pythonRuntime
 import com.vivenotes.ai.InkWord
 import com.vivenotes.ink.InkBounds
 import com.vivenotes.ink.PageStroke
+import java.io.IOException
 import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +44,14 @@ class HandwritingSpelling(context: Context) {
     private val _revision = MutableStateFlow(0L)
     val revision = _revision.asStateFlow()
     internal val alphabet by lazy { app.assets.open("spelling/lettering.txt").bufferedReader().use { StrokeAlphabet(it) } }
+    private val dictionary by lazy {
+        try {
+            app.assets.open("spelling/en_US.txt").bufferedReader().use(::EnglishSpellingDictionary)
+        } catch (error: IOException) {
+            Log.w("HandwritingSpelling", "Could not read the US English dictionary", error)
+            null
+        }
+    }
 
     fun setEnabled(value: Boolean) {
         prefs.edit { putBoolean("enabled", value) }
@@ -65,16 +72,9 @@ class HandwritingSpelling(context: Context) {
     fun misspellings(pageId: String, words: List<InkWord>): List<InkWord> {
         val eligible = words.filter { !prefs.contains(dictionaryKey(it.text)) && !prefs.contains(occurrence(pageId, it)) }
         if (eligible.isEmpty()) return emptyList()
-        val unknown = dictionaryCall("unknown", eligible.map { it.text }.distinct().toTypedArray()).toHashSet()
-        return eligible.filter { it.text in unknown }
+        val english = dictionary ?: return emptyList()
+        return eligible.filterNot { english.knows(it.text) }
     }
 
-    fun suggestions(word: String): List<String> = dictionaryCall("suggestions", word)
-
-    private fun dictionaryCall(method: String, argument: Any): List<String> = try {
-        pythonRuntime(app).getModule("ink_spelling").callAttr(method, argument).asList().map { it.toString() }
-    } catch (error: PyException) {
-        Log.w("HandwritingSpelling", "Dictionary call failed: $method")
-        emptyList()
-    }
+    fun suggestions(word: String): List<String> = dictionary?.suggestions(word).orEmpty()
 }
