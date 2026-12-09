@@ -36,7 +36,9 @@ class CtcDecoderTest {
         val rows = logits(1, 1, 2)
         rows[1][1] = 0.1f
         rows[2][2] = 0.5f
-        assertEquals(0.7f, CtcDecoder.decode(rows, characters).confidence, 0.0001f)
+        val reading = CtcDecoder.decode(rows, characters)
+        assertEquals(0.7f, reading.confidence, 0.0001f)
+        assertArrayEquals(floatArrayOf(.9f, .5f), reading.characterScores.toFloatArray(), .0001f)
     }
 
     @Test

@@ -36,7 +36,9 @@ data class InkTextRegion(
     val right: Float,
     val bottom: Float,
     val strokeIds: List<String>,
+    val words: List<InkWord> = emptyList(),
 )
+
 
 object InkTextRegionsCodec {
     private val json = Json { ignoreUnknownKeys = true }
@@ -141,6 +143,9 @@ class HandwritingRecognizer(private val engine: InkRecognitionEngine) {
             right = group.bounds.right,
             bottom = group.bounds.bottom,
             strokeIds = group.strokes.map(PageStroke::id).distinct(),
+            words = spellingWords(group.bounds, wordGroups(group.strokes).mapNotNull { strokes ->
+                strokes.boundsOrNull()?.let { WordStrokes(it, strokes.map(PageStroke::id).distinct().sorted()) }
+            }, primary, alternate),
         )
     }
 

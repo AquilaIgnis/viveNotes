@@ -8,4 +8,5 @@
 <full-backup-content>
     <!-- Downloaded models are reproducible artifacts, not user data. -->
     <exclude domain="file" path="ai_models/" />
+    <exclude domain="sharedpref" path="handwriting_spelling.xml" />
 </full-backup-content>

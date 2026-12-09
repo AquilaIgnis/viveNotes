@@ -11,6 +11,7 @@ class CtcReading internal constructor(
     val confidence: Float,
     private val firstColumn: IntArray,
     private val lastColumn: IntArray,
+    val characterScores: List<Float>,
 ) {
 
     /**
@@ -79,6 +80,7 @@ object CtcDecoder {
         val text = StringBuilder()
         var first = IntArray(logits.size.coerceAtLeast(1))
         var last = IntArray(first.size)
+        val scores = ArrayList<Float>()
         var previous = 0
         var runOpen = false
         var confidence = 0f
@@ -101,6 +103,7 @@ object CtcDecoder {
                         last = last.copyOf(first.size)
                     }
                     for (unit in text.length until text.length + symbol.length) {
+                        scores.add(bestScore)
                         first[unit] = column
                         last[unit] = column
                     }
@@ -122,6 +125,7 @@ object CtcDecoder {
             confidence = if (charactersRead == 0) 0f else confidence / charactersRead,
             firstColumn = first,
             lastColumn = last,
+            characterScores = scores,
         )
     }
 }

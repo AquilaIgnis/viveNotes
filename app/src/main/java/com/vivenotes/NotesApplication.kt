@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.vivenotes.ai.AiModelStore
 import com.vivenotes.ai.OnnxInkRecognitionEngine
+import com.vivenotes.data.HandwritingSpelling
 import com.vivenotes.data.AttachmentStore
 import com.vivenotes.data.AttachmentSweep
 import com.vivenotes.data.AutomaticInkRepair
@@ -91,6 +92,7 @@ class NotesApplication : Application() {
     val fileImporter: FileImporter by lazy { FileImporter(this) }
     val editorDefaults: EditorDefaultsStore by lazy { EditorDefaultsStore(this) }
     val viewSettings: ViewSettingsStore by lazy { ViewSettingsStore(this) }
+    val handwritingSpelling by lazy { HandwritingSpelling(this) }
     val penSettings: PenSettingsStore by lazy { PenSettingsStore(this) }
     val aiModels: AiModelStore by lazy { AiModelStore(this) }
 

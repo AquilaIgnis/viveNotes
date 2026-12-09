@@ -31,7 +31,14 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
-data class TextRecognitionResult(val text: String, val confidence: Float)
+data class TextRecognitionResult(
+    val text: String,
+    val confidence: Float,
+    /** Fractions along the raster for each boundary of trimmed text. */
+    val edges: List<Float> = emptyList(),
+    /** One score per UTF-16 unit of the original text. */
+    val scores: List<Float> = emptyList(),
+)
 data class FormulaRecognitionResult(val latex: String)
 
 /**
@@ -109,8 +116,10 @@ class OnnxInkRecognitionEngine(
 
     override suspend fun recognizeText(image: Bitmap): TextRecognitionResult =
         withContext(inferenceDispatcher) {
-            val line = readLine(image).reading
-            TextRecognitionResult(line.text, line.confidence)
+            val line = readLine(image)
+            val reading = line.reading
+            TextRecognitionResult(reading.text, reading.confidence,
+                reading.edges(line.columnShare, line.lineShare).asList(), reading.characterScores)
         }
 
     override suspend fun recognizeFormula(image: Bitmap): FormulaRecognitionResult =

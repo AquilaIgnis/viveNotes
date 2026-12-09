@@ -109,6 +109,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.emptyFlow
+import com.vivenotes.data.SpellingChoice
+import com.vivenotes.data.SpellingIssue
 import com.vivenotes.ai.InkTextRegion
 import com.vivenotes.data.PEN_COLORS
 import com.vivenotes.data.AttachmentStore
@@ -399,6 +401,10 @@ fun EditorPane(
     pictureHighlights: () -> Map<String, PictureHighlight> = { emptyMap() },
     /** The handwriting's recognized lines, for a screen reader — see [InkDescriptions]. */
     inkRegions: List<InkTextRegion> = emptyList(),
+    spellingIssues: List<SpellingIssue> = emptyList(),
+    spellingSuggestions: suspend (SpellingIssue) -> List<SpellingChoice> = { emptyList() },
+    onCorrectSpelling: (SpellingIssue, String) -> Unit = { _, _ -> },
+    onDismissSpelling: (SpellingIssue, Boolean) -> Unit = { _, _ -> },
     onMoveImages: (Set<String>, Float, Float) -> Unit = { _, _, _ -> },
     onResizeImages: (Set<String>, Float, Float, Float, Float) -> Unit = { _, _, _, _, _ -> },
     onDeleteImages: (Set<String>) -> Unit = {},
@@ -669,6 +675,7 @@ fun EditorPane(
      * rewrites its bounds: a `StateFlow` write per gesture end is fine, one per frame is not.
      * Cleared with the page, since ids from the last page mean nothing on this one.
      */
+    var spellingMenu by remember(pageId, spellingIssues) { mutableStateOf<SpellingIssue?>(null) }
     var selection by remember(pageId) { mutableStateOf<CanvasSelection?>(null) }
     var vertexEdit by remember(pageId) { mutableStateOf<CurveVertexEdit?>(null) }
     val insertionCurve = selection.curveShape(shapes)?.takeIf { it.lockGroup == null }
@@ -1756,6 +1763,13 @@ fun EditorPane(
                         density = density.density,
                         modifier = Modifier.documentExtent(canvasSize),
                     )
+                    InkSpellingOverlay(
+                        issues = spellingIssues, selected = spellingMenu, onSelect = { spellingMenu = it },
+                        suggestions = spellingSuggestions, correct = onCorrectSpelling, dismiss = onDismissSpelling,
+                        directTaps = brush == null && !erasing && !lassoing && shaping == null &&
+                            !laserPointing && !insertingSpace && !equationArmed && !tableArmed && selection == null,
+                        zoom = zoom, density = density.density, modifier = Modifier.documentExtent(canvasSize),
+                    )
                 }
             }
 
@@ -1856,7 +1870,14 @@ fun EditorPane(
                 // things a tap does with nothing armed — picks up the object under it, and on bare
                 // page puts down whatever was held — and not the third: it never opens a text
                 // container. What it picked up it can then drag, which the overlay does itself.
-                onFingerTap = { point ->
+                onFingerTap = tap@ { point ->
+                    if (selection == null && !lassoing && !insertingSpace && shaping == null) {
+                        spellingIssues.at(point, 5f / zoom)?.let {
+                            dismissTextInput()
+                            spellingMenu = it
+                            return@tap
+                        }
+                    }
                     dismissTextInput()
                     selection = selectByFingerTap(
                         tables = tableBounds,

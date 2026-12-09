@@ -99,6 +99,7 @@ class ContentSearchIndex(private val repository: NotesRepository) {
         val pages = repository.pagesInNotebook(notebookId)
         val sections = repository.sectionsInNotebook(notebookId).associate { it.id to it.name }
 
+        val searchInk = repository.localValue(InkTextIndexer.ENABLED_KEY) != "false"
         val (units, placements, inkRequests) = lock.withLock {
             if (indexed != notebookId) {
                 byPage.clear()
@@ -137,6 +138,7 @@ class ContentSearchIndex(private val repository: NotesRepository) {
                 }
             }
             val inkRequests = buildList {
+                if (!searchInk) return@buildList
                 livePageId?.let { add(InkTextPageRequest(it, liveInkLayout)) }
                 pages.forEach { page ->
                     if (page.id != livePageId) {

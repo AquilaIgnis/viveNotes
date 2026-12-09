@@ -419,7 +419,9 @@ chaquopy {
         // 3.13 has current arm64/x86-64 support and Chaquopy's 16 KB-page compatibility fixes.
         version = "3.13"
         buildPython(buildPythonCommand)
+        extractPackages("spylls")
         pip {
+            install("spylls==0.1.7")
             install("sympy==1.14.0")
             // SymPy 1.14's generated LaTeX parser requires this ANTLR generation line.
             install("antlr4-python3-runtime==4.11.1")

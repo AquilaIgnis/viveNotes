@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +75,8 @@ fun ColumnScope.AiModelsPanelContent(
     inkPagesRead: Int = 0,
     onSetInkText: (Boolean) -> Unit = {},
     onRebuildInkText: () -> Unit = {},
+    spellingEnabled: Boolean = false,
+    onSetSpelling: (Boolean) -> Unit = {},
 ) {
     PanelSection(stringResource(R.string.ai_section_math)) {
         FormulaEngine.entries.forEachIndexed { index, engine ->
@@ -110,6 +114,14 @@ fun ColumnScope.AiModelsPanelContent(
             onSetEnabled = onSetInkText,
             onRebuild = onRebuildInkText,
         )
+    }
+    PanelSection(stringResource(R.string.spelling_section)) {
+        val label = stringResource(R.string.spelling_enable)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Switch(checked = spellingEnabled, onCheckedChange = onSetSpelling,
+                modifier = Modifier.semantics { contentDescription = label })
+        }
     }
     Spacer(Modifier.height(12.dp))
 }

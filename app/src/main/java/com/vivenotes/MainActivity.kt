@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
                 remoteInk = app.syncAccounts.remoteInk,
                 maySeedStarter = { app.syncAccounts.maySeedStarter() },
                 systemClipboard = app.systemClipboard,
+                spelling = app.handwritingSpelling,
             ),
         )[NotesViewModel::class.java]
 

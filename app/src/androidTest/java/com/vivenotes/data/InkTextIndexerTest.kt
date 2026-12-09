@@ -178,6 +178,30 @@ class InkTextIndexerTest {
     }
 
     @Test
+    fun spellingUsesTheSharedReadingEvenWithSearchOffAndReplacesOnlyOnce() = runBlocking {
+        val word = "recieve"
+        val engine = TextEngine {
+            TextRecognitionResult(word, .99f, (0..word.length).map { it.toFloat() / word.length },
+                List(word.length) { .99f })
+        }
+        val indexer = InkTextIndexer(repository, engine)
+        indexer.setEnabled(false)
+        val request = InkTextPageRequest(pageId, inkPageLayout(emptyList()), forSpelling = true)
+        indexer.request(listOf(request))
+        indexer.awaitIdle()
+        assertFalse(indexer.progress.value.enabled)
+        val (reading, generation) = repository.spellingReading(pageId)
+        val target = InkTextRegionsCodec.decode(reading!!.regionsJson).single().words.single()
+        val issue = SpellingIssue(pageId, generation, request.layout.hash, target)
+        val newInk = listOf(stroke("replacement", 10f, 20f))
+        assertTrue(repository.replaceSpellingInk(issue, newInk))
+        assertFalse(repository.replaceSpellingInk(issue, newInk))
+        assertEquals(listOf("replacement"), repository.inkFor(pageId).map { it.id })
+        repository.toggleSpellingInk(listOf("replacement"), target.strokeIds)
+        assertEquals(listOf("first"), repository.inkFor(pageId).map { it.id })
+    }
+
+    @Test
     fun aPagesRegionsAreReadSideBySide() = runBlocking {
         // Two ink-only cells, one stroke in each: two regions on one page.
         repository.addStroke(stroke("in-second-cell", 210f, 20f))

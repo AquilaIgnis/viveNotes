@@ -25,6 +25,7 @@ import kotlinx.coroutines.sync.withPermit
 data class InkTextPageRequest(
     val pageId: String,
     val layout: InkPageLayout,
+    val forSpelling: Boolean = false,
 )
 
 data class InkTextProgress(
@@ -69,7 +70,10 @@ class InkTextIndexer(
     fun request(requests: Collection<InkTextPageRequest>) {
         if (requests.isEmpty()) return
         synchronized(guard) {
-            requests.forEach { pending[it.pageId] = it }
+            requests.forEach { request ->
+                val spelling = request.forSpelling || pending[request.pageId]?.forSpelling == true
+                pending[request.pageId] = request.copy(forSpelling = spelling)
+            }
             if (pass?.isActive != true) startPassLocked()
         }
     }
@@ -88,12 +92,6 @@ class InkTextIndexer(
     }
 
     private suspend fun drain() {
-        if (!readEnabled()) {
-            synchronized(guard) { pending.clear() }
-            _progress.value = InkTextProgress(enabled = false)
-            return
-        }
-
         var done = 0
         var failed = 0
         while (true) {
@@ -101,8 +99,11 @@ class InkTextIndexer(
                 pending.values.toList().also { pending.clear() }
             }
             if (batch.isEmpty()) break
-            val known = repository.inkTextFor(batch.map(InkTextPageRequest::pageId))
-            val unread = batch.filter { request ->
+            val searchEnabled = readEnabled()
+            val requested = batch.filter { searchEnabled || it.forSpelling }
+            if (requested.isEmpty()) continue
+            val known = repository.inkTextFor(requested.map(InkTextPageRequest::pageId))
+            val unread = requested.filter { request ->
                 val row = known[request.pageId]
                 row == null || row.engine != ENGINE || row.layoutHash != request.layout.hash
             }
@@ -110,7 +111,7 @@ class InkTextIndexer(
 
             var remaining = unread.size
             _progress.value = InkTextProgress(
-                enabled = true,
+                enabled = searchEnabled,
                 running = true,
                 pending = remaining,
                 done = done,
@@ -132,7 +133,7 @@ class InkTextIndexer(
                                 }
                                 remaining--
                                 _progress.value = InkTextProgress(
-                                    enabled = true,
+                                    enabled = searchEnabled,
                                     running = true,
                                     pending = remaining + pending.size,
                                     done = done,
@@ -149,7 +150,7 @@ class InkTextIndexer(
             }
         }
         _progress.value = InkTextProgress(
-            enabled = true,
+            enabled = readEnabled(),
             running = false,
             pending = 0,
             done = done,
@@ -174,6 +175,7 @@ class InkTextIndexer(
                 pass?.cancel()
             }
             _progress.value = InkTextProgress(enabled = false)
+            _version.update { it + 1 }
         } else {
             _progress.value = _progress.value.copy(enabled = true)
             _version.update { it + 1 }
@@ -250,7 +252,7 @@ class InkTextIndexer(
     private data class Outcome(val row: InkTextEntity, val generation: Long)
 
     companion object {
-        const val ENGINE = "ppocrv5-en-ink/1"
+        const val ENGINE = "ppocrv5-en-ink/2"
         const val ENABLED_KEY = "inkTextEnabled"
 
         /**

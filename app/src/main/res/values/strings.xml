@@ -976,4 +976,10 @@
     <string name="shape_insert_vertex_between">Add vertex between points %1$d and %2$d</string>
     <string name="shape_remove_vertex">Remove vertex</string>
     <string name="shape_remove_vertex_point">Remove point %1$d</string>
+    <string name="spelling_section">Handwriting spelling</string>
+    <string name="spelling_enable">Check handwritten words (English, US)</string>
+    <string name="spelling_word">Possible misspelling: %1$s</string>
+    <string name="spelling_ignore">Ignore once</string>
+    <string name="spelling_add">Add to ViveNotes dictionary</string>
+    <string name="spelling_rewrite">Dimmed suggestions can be rewritten by hand.</string>
 </resources>
