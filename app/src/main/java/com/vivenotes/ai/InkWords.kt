@@ -14,9 +14,12 @@ data class InkWord(
     val strokeIds: List<String>,
     // Keep the wire name used by existing on-device recognition caches.
     @SerialName("replaceable") val wholeStrokeBounds: Boolean,
+    val sourceHash: String? = null,
+    val punctuatedToken: String? = null,
+    val confidence: Float? = null,
 )
 
-internal data class WordStrokes(val bounds: InkBounds, val ids: List<String>)
+internal data class WordStrokes(val bounds: InkBounds, val ids: List<String>, val sourceHash: String? = null)
 
 // Keep whole ink words only when two independent boundaries agree: the optical reading
 // and a gap in the actual pen strokes. Ambiguous cursive and mixed symbol runs are skipped.
@@ -49,13 +52,14 @@ internal fun spellingWords(
         val range = match.groups[1]!!.range
         val first = token.range.first + range.first
         val end = first + value.length
-        if (reading.scores.subList(start + first, start + end).average() < 0.90) return@mapIndexedNotNull null
+        val confidence = reading.scores.subList(start + first, start + end).average()
+        if (confidence < 0.90) return@mapIndexedNotNull null
         val box = ink[index].bounds
         val left = maxOf(x(first), box.left)
         val right = minOf(x(end), box.right)
         if (right - left < (box.right - box.left) * 0.72f) return@mapIndexedNotNull null
         val plain = value == token.value
         InkWord(value, if (plain) box.left else left, box.top, if (plain) box.right else right, box.bottom,
-            ink[index].ids, plain)
+            ink[index].ids, plain, ink[index].sourceHash, token.value.takeUnless { plain }, confidence.toFloat())
     }
 }

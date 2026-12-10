@@ -1977,7 +1977,7 @@ class HierarchySync(
      */
     private suspend fun invalidateInkText(pageIds: Collection<String>) {
         if (pageIds.isEmpty()) return
-        inkText.deleteForPages(pageIds.toList())
+        inkText.invalidate(pageIds)
         pageIds.forEach { inkText.bumpGeneration(it) }
     }
 

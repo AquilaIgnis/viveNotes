@@ -1162,12 +1162,34 @@ data class InkTextStamp(
     val updatedAt: Long,
 )
 
+/** Lightweight editor invalidation, including edits to pages with no persisted search reading. */
+data class OpenInkStamp(
+    val generation: Long,
+    val status: InkTextStatus?,
+    val engine: String?,
+    val layoutHash: String?,
+    val updatedAt: Long?,
+)
+
 /** The per-page derived handwriting cache. */
 @Dao
 interface InkTextDao {
 
-    @Query("SELECT * FROM ink_text WHERE pageId IN (:pageIds)")
+    @Query("SELECT * FROM ink_text WHERE pageId IN (:pageIds) AND status != 'Stale'")
     suspend fun byPageIds(pageIds: List<String>): List<InkTextEntity>
+
+    @Query("SELECT * FROM ink_text WHERE pageId = :pageId")
+    suspend fun lastReading(pageId: String): InkTextEntity?
+
+    @Query(
+        "SELECT COALESCE(g.generation, 0) AS generation, r.status, r.engine, r.layoutHash, r.updatedAt " +
+            "FROM (SELECT :pageId AS id) p LEFT JOIN ink_text_generation g ON g.pageId = p.id " +
+            "LEFT JOIN ink_text r ON r.pageId = p.id",
+    )
+    fun observeOpenPage(pageId: String): Flow<OpenInkStamp>
+
+    @Query("UPDATE ink_text SET status = 'Stale' WHERE pageId IN (:pageIds) AND status != 'Stale'")
+    suspend fun invalidate(pageIds: Collection<String>)
 
     @Upsert
     suspend fun upsert(row: InkTextEntity)
@@ -1181,7 +1203,7 @@ interface InkTextDao {
     )
     suspend fun bumpGeneration(pageId: String)
 
-    @Query("SELECT COUNT(*) FROM ink_text WHERE engine = :engine")
+    @Query("SELECT COUNT(*) FROM ink_text WHERE engine = :engine AND status != 'Stale'")
     suspend fun countForEngine(engine: String): Int
 
     @Query("DELETE FROM ink_text WHERE pageId = :pageId")
@@ -1194,7 +1216,7 @@ interface InkTextDao {
     suspend fun clear()
 
     @Query(
-        "SELECT pageId, layoutHash, engine, status, updatedAt FROM ink_text ORDER BY pageId",
+        "SELECT pageId, layoutHash, engine, status, updatedAt FROM ink_text WHERE status != 'Stale' ORDER BY pageId",
     )
     fun observeStamps(): Flow<List<InkTextStamp>>
 }

@@ -3,6 +3,7 @@ package com.vivenotes.data
 import com.vivenotes.ai.HandwritingRecognizer
 import com.vivenotes.ai.InkPageLayout
 import com.vivenotes.ai.InkRecognitionEngine
+import com.vivenotes.ai.InkTextRegion
 import com.vivenotes.ai.InkTextRegionsCodec
 import com.vivenotes.data.db.InkTextEntity
 import com.vivenotes.data.db.InkTextStatus
@@ -21,11 +22,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 
 data class InkTextPageRequest(
     val pageId: String,
     val layout: InkPageLayout,
-    val forSpelling: Boolean = false,
 )
 
 data class InkTextProgress(
@@ -45,13 +46,13 @@ data class InkTextProgress(
  *
  * Requests merge while a pass is running, which avoids the last-page race a simple "already
  * active" guard creates. [NotesRepository.saveInkText] checks the page's monotonic ink generation
- * in the save transaction, so an edit made during OCR cannot resurrect the stale row it deleted.
+ * in the save transaction, so an edit made during OCR cannot publish a stale reading.
  */
 class InkTextIndexer(
     private val repository: NotesRepository,
     engine: InkRecognitionEngine,
     private val clock: () -> Long = System::currentTimeMillis,
-    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val loader = InkPageLoader(repository, dispatcher)
@@ -70,10 +71,7 @@ class InkTextIndexer(
     fun request(requests: Collection<InkTextPageRequest>) {
         if (requests.isEmpty()) return
         synchronized(guard) {
-            requests.forEach { request ->
-                val spelling = request.forSpelling || pending[request.pageId]?.forSpelling == true
-                pending[request.pageId] = request.copy(forSpelling = spelling)
-            }
+            requests.forEach { request -> pending[request.pageId] = request }
             if (pass?.isActive != true) startPassLocked()
         }
     }
@@ -100,10 +98,9 @@ class InkTextIndexer(
             }
             if (batch.isEmpty()) break
             val searchEnabled = readEnabled()
-            val requested = batch.filter { searchEnabled || it.forSpelling }
-            if (requested.isEmpty()) continue
-            val known = repository.inkTextFor(requested.map(InkTextPageRequest::pageId))
-            val unread = requested.filter { request ->
+            if (!searchEnabled) continue
+            val known = repository.inkTextFor(batch.map(InkTextPageRequest::pageId))
+            val unread = batch.filter { request ->
                 val row = known[request.pageId]
                 row == null || row.engine != ENGINE || row.layoutHash != request.layout.hash
             }
@@ -194,23 +191,33 @@ class InkTextIndexer(
 
     suspend fun readCount(): Int = repository.inkTextCount(ENGINE)
 
+    /** Runs in the editor collector's job so switching pages cancels the work. Only a search
+     * index request goes through the queue and writes a Room row.
+     */
+    internal suspend fun readForEditor(page: InkTextPageRequest, previous: List<InkTextRegion>): List<InkTextRegion> =
+        withContext(dispatcher) { pageGate.withPermit { recognize(page, previous) } }
+
+    private suspend fun recognize(page: InkTextPageRequest, previous: List<InkTextRegion>): List<InkTextRegion> {
+        val ink = loader.load(page.pageId, forRecognition = true)
+        return recognizer.recognize(ink.strokes, page.layout, ink.recognitionSources, previous)
+    }
+
     private suspend fun read(request: InkTextPageRequest): Outcome {
         val generation = repository.inkTextGeneration(request.pageId)
         val began = clock()
         return try {
-            val strokes = loader.load(request.pageId).strokes
-            val regions = if (strokes.isEmpty()) {
-                emptyList()
-            } else {
-                recognizer.recognize(strokes, request.layout)
-            }
-            val status = if (regions.isEmpty()) InkTextStatus.Empty else InkTextStatus.Read
+            val previous = repository.lastInkReading(request.pageId)
+                ?.takeIf { it.engine == ENGINE && it.layoutHash == request.layout.hash }
+                ?.let { InkTextRegionsCodec.decode(it.regionsJson) }.orEmpty()
+            val regions = recognize(request, previous)
+            val readable = regions.filter { it.hasReading }
+            val status = if (readable.isEmpty()) InkTextStatus.Empty else InkTextStatus.Read
             Outcome(
                 row = InkTextEntity(
                     pageId = request.pageId,
                     regionsJson = InkTextRegionsCodec.encode(regions),
-                    regionCount = regions.size,
-                    confidence = regions.map { it.confidence }.average().takeUnless(Double::isNaN)
+                    regionCount = readable.size,
+                    confidence = readable.map { it.confidence }.average().takeUnless(Double::isNaN)
                         ?.toFloat() ?: 0f,
                     layoutHash = request.layout.hash,
                     engine = ENGINE,

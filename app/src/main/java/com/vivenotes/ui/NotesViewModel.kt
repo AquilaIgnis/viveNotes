@@ -29,11 +29,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -44,9 +47,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import android.net.Uri
 import android.util.Log
+import com.vivenotes.data.LiveSpellingMarks
 import com.vivenotes.data.HandwritingSpelling
 import com.vivenotes.data.SpellingIssue
-import com.vivenotes.data.targets
 import com.vivenotes.data.AttachmentStore
 import com.vivenotes.data.CanvasClipboardSource
 import com.vivenotes.data.ClipboardContent
@@ -1827,49 +1830,91 @@ class NotesViewModel(
         state.selectedPageId?.let { InkTextPageRequest(it, inkPageLayout(state.tables)) }
     }.distinctUntilChanged()
 
-    private data class OpenInkReading(val page: InkTextPageRequest, val regions: List<InkTextRegion>)
+    private data class OpenInkReading(val page: InkTextPageRequest, val regions: List<InkTextRegion>?)
 
-    /** Search, accessibility and spelling share one cached reading of the current page layout.
-     * Accessibility and spelling also request fresh recognition after the pen has been idle.
-     */
-    private val openInkReading = combine(
-        openInkPage, describingPage, spellingEnabled, inkText?.version ?: MutableStateFlow(0L),
-        repository.observeInkTextStamps(),
-    ) { page, describing, checking, _, _ -> Triple(page, describing, checking) }
-        .transformLatest { (page, describing, checking) ->
-            if (page == null) {
-                emit(null)
-                return@transformLatest
-            }
-            val stored = repository.inkTextFor(listOf(page.pageId))[page.pageId]
-            val row = stored?.takeIf { it.engine == InkTextIndexer.ENGINE && it.layoutHash == page.layout.hash }
-            val regions = row?.takeIf { it.status == InkTextStatus.Read }
-                ?.let { InkTextRegionsCodec.decode(it.regionsJson) }.orEmpty()
-            emit(OpenInkReading(page, regions))
-            if (row == null && (describing || checking)) {
-                // A new stroke restarts the quiet interval even when the cache was already empty.
+    // A stopped editor releases its last emission as well as its in-flight OCR.
+    private val editorInkSharing = SharingStarted.WhileSubscribed(replayExpirationMillis = 0)
+
+    private val openInkReading = combine(openInkPage, describingPage, spellingEnabled) { page, describing, checking ->
+        Triple(page, describing && !checking, checking)
+    }.distinctUntilChanged().flatMapLatest { (page, describing, checking) ->
+        if (page == null) return@flatMapLatest flowOf<OpenInkReading?>(null)
+        var previous: List<InkTextRegion>? = null
+        val stamps = repository.observeOpenInkStamp(page.pageId)
+        // If handwriting search was disabled during a screen-reader request, retry on enable.
+        val updates = if (describing && inkText != null) {
+            combine(stamps, inkText.version) { stamp, _ -> stamp }
+        } else stamps
+        updates.transformLatest { stamp ->
+            val compatible = stamp.engine == InkTextIndexer.ENGINE && stamp.layoutHash == page.layout.hash
+            if (compatible && stamp.status != InkTextStatus.Stale) {
+                val row = repository.lastInkReading(page.pageId)
+                // If it changed between the stamp and row queries, Room will emit its new stamp.
+                if (row == null || row.engine != stamp.engine || row.layoutHash != stamp.layoutHash ||
+                    row.updatedAt != stamp.updatedAt || row.status != stamp.status) return@transformLatest
+                val regions = if (row.status == InkTextStatus.Read) InkTextRegionsCodec.decode(row.regionsJson)
+                    else emptyList()
+                previous = regions
+                emit(OpenInkReading(page, regions))
+            } else {
+                // Null signals a pending reading. Keep valid marks while the changed strokes settle.
+                emit(OpenInkReading(page, if (previous != null || compatible) null else emptyList()))
+                if (inkText == null || (!checking && !describing)) return@transformLatest
                 strokes.debounce(INK_DESCRIBE_SETTLE_MS).first()
-                inkText?.request(listOf(page.copy(forSpelling = checking)))
+                if (!checking) {
+                    inkText.request(listOf(page))
+                    return@transformLatest
+                }
+                val regions = try {
+                    inkText.readForEditor(page, previous.orEmpty())
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Log.w("HandwritingSpelling", "Could not read the open page", error)
+                    return@transformLatest
+                }
+                if (repository.inkTextGeneration(page.pageId) == stamp.generation) {
+                    previous = regions
+                    emit(OpenInkReading(page, regions))
+                }
             }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        }.onStart { emit(OpenInkReading(page, null)) }
+    }.stateIn(viewModelScope, editorInkSharing, null)
 
     val inkDescriptions = openInkReading.map { it?.regions.orEmpty().filter { r -> r.text.isNotBlank() } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, editorInkSharing, emptyList())
+
+    // Keep the last settled reading while Room invalidates and rebuilds this page. An empty
+    // completed reading, a page/layout switch, or switching spelling off drops the old marks.
+    private val checkedInk = combine(openInkReading, spellingEnabled) { reading, enabled ->
+        reading.takeIf { enabled }
+    }.runningFold(null as OpenInkReading?) { previous, next ->
+        if (next != null && next.regions == null && previous?.page == next.page) previous else next
+    }.distinctUntilChanged()
+
+    private val spellingPage = combine(openInkPage, spellingEnabled) { page, enabled ->
+        page?.pageId?.takeIf { enabled }
+    }.distinctUntilChanged().map { id -> id?.let { spelling?.Page(it) } }
+
+    private val flaggedInk = combine(checkedInk, spellingPage, spelling?.revision ?: MutableStateFlow(0L)) {
+        reading, cache, _ -> reading to cache
+    }.mapLatest { (reading, cache) ->
+        if (cache == null || reading == null || cache.pageId != reading.page.pageId) emptyList()
+        else withContext(inkDispatcher) {
+            cache.misspellings(reading.regions.orEmpty().flatMap { it.words })
+                .map { SpellingIssue(cache.pageId, it) }
+        }
+    }
 
     val spellingIssues: StateFlow<List<SpellingIssue>> = combine(
-        openInkReading, spellingEnabled, strokes, inkReadyPageId, spelling?.revision ?: MutableStateFlow(0L),
-    ) { reading, enabled, live, ready, _ ->
-        if (enabled && reading != null && ready == reading.page.pageId) reading to live else null
-    }.transformLatest { input ->
-        emit(emptyList())
-        val (reading, live) = input ?: return@transformLatest
-        val service = spelling ?: return@transformLatest
-        emit(withContext(inkDispatcher) {
-            val words = reading.regions.flatMap { it.words }
-            service.misspellings(reading.page.pageId, words).filter { it.targets(live).isNotEmpty() }
-                .map { SpellingIssue(reading.page.pageId, it) }
-        })
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        flaggedInk, inkReadyPageId, spellingEnabled,
+    ) { flagged, ready, enabled ->
+        flagged.takeIf { enabled && ready != null && it.firstOrNull()?.pageId == ready }.orEmpty()
+    }.flatMapLatest { flagged ->
+        if (flagged.isEmpty()) return@flatMapLatest flowOf(emptyList())
+        val marks = withContext(inkDispatcher) { LiveSpellingMarks(flagged, strokes.value) }
+        strokes.mapLatest { live -> withContext(inkDispatcher) { marks.visible(live) } }
+    }.stateIn(viewModelScope, editorInkSharing, emptyList())
 
     fun setSpellingEnabled(enabled: Boolean) { spelling?.setEnabled(enabled) }
     fun dismissSpelling(issue: SpellingIssue, all: Boolean) {
@@ -2447,7 +2492,7 @@ class NotesViewModel(
         pageId: String,
         onPartial: (List<PageStroke>) -> Unit = {},
     ): List<PageStroke> {
-        val loaded = inkPageLoader.load(pageId, onPartial)
+        val loaded = inkPageLoader.load(pageId, onPartial = onPartial)
         lastInkOperationAt = maxOf(
             lastInkOperationAt,
             loaded.latestOperationAt,

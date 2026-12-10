@@ -10,6 +10,7 @@ import com.vivenotes.ink.eraseObjects
 import com.vivenotes.ink.replayMove
 import com.vivenotes.ink.replayResize
 import com.vivenotes.ink.subtract
+import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -47,6 +48,7 @@ data class LoadedInkPage(
      * counting that as erased-away would delete ink over a codec it does not happen to know.
      */
     val erasedAway: List<String> = emptyList(),
+    val recognitionSources: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -62,6 +64,7 @@ class InkPageLoader(
 ) {
     suspend fun load(
         pageId: String,
+        forRecognition: Boolean = false,
         onPartial: (List<PageStroke>) -> Unit = {},
     ): LoadedInkPage = withContext(dispatcher) {
         val rows = repository.inkFor(pageId)
@@ -82,6 +85,7 @@ class InkPageLoader(
         val drawn = live.mapTo(HashSet(live.size)) { it.id }
         LoadedInkPage(
             strokes = live,
+            recognitionSources = if (forRecognition) recognitionSources(rows, operations) else emptyMap(),
             // Not `operations.maxOf { it.createdAt }`: the operations here are the *active* ones,
             // and the clock has to clear the tombstoned ones too. See
             // [NotesRepository.latestInkOperationAt].
@@ -90,6 +94,32 @@ class InkPageLoader(
             // never mistaken for one the eraser finished off — see [LoadedInkPage.erasedAway].
             erasedAway = decoded.mapNotNull { it.id.takeIf { id -> id !in drawn } }.distinct(),
         )
+    }
+
+    /** Fingerprint the stored inputs and ordered replay operations affecting each row. A partial
+     * erase can change interior ink while leaving all four edges of the bounding box intact.
+     * Operation ids identify immutable gestures, including their path and transform.
+     */
+    private fun recognitionSources(
+        rows: List<InkStrokeEntity>,
+        operations: List<StoredInkOperation>,
+    ): Map<String, String> {
+        val edits = mutableMapOf<String, MutableList<String>>()
+        for (operation in operations) {
+            val targets = when (operation) {
+                is StoredInkOperation.Erase -> operation.stored.targets.map { it.strokeId }
+                is StoredInkOperation.Move -> operation.stored.targets.map { it.strokeId }
+            }
+            for (id in targets) edits.getOrPut(id) { mutableListOf() }.add(operation.id)
+        }
+        val digest = MessageDigest.getInstance("SHA-256")
+        return rows.associate { row ->
+            digest.update(row.points)
+            val style = listOf(row.enc, row.brushFamily, row.brushVersion, row.sizeDp, row.epsilon, row.stabilization)
+            digest.update(style.joinToString("|").encodeToByteArray())
+            for (edit in edits[row.id].orEmpty()) digest.update(edit.encodeToByteArray())
+            row.id to digest.digest().toHexString()
+        }
     }
 
     private fun replay(

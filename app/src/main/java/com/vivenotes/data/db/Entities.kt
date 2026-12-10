@@ -681,13 +681,14 @@ enum class InkTextStatus {
     Read,
     Empty,
     Failed,
+    Stale,
 }
 
 /**
  * Derived handwriting text for one page.
  *
  * Unlike picture OCR this is keyed by page: the subject is the page's replayed ink together with the
- * geometry of any ink-only table on it. Repository ink mutations delete this row in the same
+ * geometry of any ink-only table on it. Repository ink mutations mark this row stale in the same
  * transaction, and [layoutHash] catches the other half changing through a document edit.
  */
 @Entity(

@@ -668,7 +668,10 @@ fun EditorPane(
      */
     val nonEmpty = remember { mutableStateMapOf<String, Boolean>() }
 
-    var spellingMenu by remember(pageId, spellingEnabled, spellingIssues) { mutableStateOf<SpellingIssue?>(null) }
+    var spellingMenu by remember(pageId, spellingEnabled) { mutableStateOf<SpellingIssue?>(null) }
+    LaunchedEffect(spellingIssues) {
+        if (spellingMenu !in spellingIssues) spellingMenu = null
+    }
     // Erasing the word clears its OCR issue. The guide stays at that place for the rewrite.
     var spellingGuide by remember(pageId, spellingEnabled) { mutableStateOf<SpellingGuide?>(null) }
 

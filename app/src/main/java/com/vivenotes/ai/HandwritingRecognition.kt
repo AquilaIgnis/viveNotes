@@ -37,7 +37,10 @@ data class InkTextRegion(
     val bottom: Float,
     val strokeIds: List<String>,
     val words: List<InkWord> = emptyList(),
-)
+    val sourceHash: String? = null,
+) {
+    val hasReading: Boolean get() = text.isNotBlank() || !alternateText.isNullOrBlank()
+}
 
 
 object InkTextRegionsCodec {
@@ -95,7 +98,7 @@ fun inkPageLayout(tables: List<Outline.Table>): InkPageLayout {
 
 private fun String.sha256(): String = MessageDigest.getInstance("SHA-256")
     .digest(encodeToByteArray())
-    .joinToString("") { "%02x".format(it) }
+    .toHexString()
 
 /**
  * Vector-first handwriting recognition selected by `simulations/handwriting-search`.
@@ -108,19 +111,84 @@ private fun String.sha256(): String = MessageDigest.getInstance("SHA-256")
  */
 class HandwritingRecognizer(private val engine: InkRecognitionEngine) {
 
-    suspend fun recognize(strokes: List<PageStroke>, layout: InkPageLayout): List<InkTextRegion> {
+    suspend fun recognize(
+        strokes: List<PageStroke>,
+        layout: InkPageLayout,
+        sources: Map<String, String> = emptyMap(),
+        previous: List<InkTextRegion> = emptyList(),
+    ): List<InkTextRegion> {
+        val cached = previous.filter { it.sourceHash != null }.associateBy { it.sourceHash }
+        val words = previous.flatMap { it.words }
+            .filter { it.sourceHash != null && it.confidence != null }.associateBy { it.sourceHash }
         val groups = segmentHandwriting(strokes, layout.cells)
         // Twice what the engine runs at once: enough to keep it fed, few enough that a page of two
         // hundred regions does not hold two hundred bitmaps waiting for it.
         val inFlight = Semaphore(engine.parallelism * 2)
         return coroutineScope {
             groups.map { group ->
-                async { inFlight.withPermit { region(group) } }
-            }.awaitAll().filterNotNull()
+                async {
+                    val hash = if (sources.isEmpty()) null else group.strokes.sourceHash(sources)
+                    cached[hash]?.copy(id = group.id)
+                        ?: inFlight.withPermit { readChanges(group, sources, words).copy(sourceHash = hash) }
+                }
+            }.awaitAll().filter { it.hasReading || it.sourceHash != null }
         }
     }
 
-    private suspend fun region(group: HandwritingGroup): InkTextRegion? {
+    /** OCR normally reads a phrase. On an edited phrase, keep tokens whose optical boundaries
+     * previously agreed with the strokes and whose complete stroke group still matches. Read
+     * consecutive new/edited words together and reassemble the phrase for search and TalkBack.
+     */
+    private suspend fun readChanges(
+        group: HandwritingGroup,
+        sources: Map<String, String>,
+        cached: Map<String?, InkWord>,
+    ): InkTextRegion {
+        val groups = wordGroups(group.strokes)
+        val hashes = groups.map { if (sources.isEmpty()) null else it.sourceHash(sources) }
+        val ink = groups.mapIndexed { index, strokes ->
+            WordStrokes(strokes.boundsOrNull()!!, strokes.map(PageStroke::id).distinct().sorted(), hashes[index])
+        }
+        if (hashes.none { it in cached }) return region(group, ink)
+
+        val parts = mutableListOf<InkTextRegion>()
+        var index = 0
+        while (index < groups.size) {
+            val word = cached[hashes[index]]
+            if (word != null) {
+                val bounds = ink[index].bounds
+                parts += InkTextRegion(group.id, word.punctuatedToken ?: word.text, requireNotNull(word.confidence),
+                    left = bounds.left, top = bounds.top, right = bounds.right, bottom = bounds.bottom,
+                    strokeIds = word.strokeIds, words = listOf(word))
+                index++
+            } else {
+                val first = index++
+                while (index < groups.size && hashes[index] !in cached) index++
+                val changed = groups.subList(first, index).flatten()
+                val run = HandwritingGroup(group.id, changed, changed.boundsOrNull()!!)
+                parts += region(run, ink.subList(first, index))
+            }
+        }
+        val text = parts.map { it.text }.filter(String::isNotBlank).joinToString(" ")
+        val alternate = parts.map { it.alternateText ?: it.text }.filter(String::isNotBlank)
+            .joinToString(" ").takeIf { it != text }
+        fun confidence(alternative: Boolean): Float {
+            var length = 0
+            var sum = 0f
+            for (part in parts) {
+                val n = (if (alternative) part.alternateText ?: part.text else part.text).length
+                sum += n * (if (alternative) part.alternateConfidence ?: part.confidence else part.confidence)
+                length += n
+            }
+            return sum / length.coerceAtLeast(1)
+        }
+        return InkTextRegion(group.id, text, confidence(false), alternate, alternate?.let { confidence(true) },
+            group.bounds.left, group.bounds.top, group.bounds.right, group.bounds.bottom,
+            group.strokes.map(PageStroke::id).distinct(),
+            words = if (text.any { it in "=×÷^{}" }) emptyList() else parts.flatMap { it.words })
+    }
+
+    private suspend fun region(group: HandwritingGroup, ink: List<WordStrokes>): InkTextRegion {
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
         val primary = read(group, PRIMARY_STEM_PX)
         val alternate = if (primary.confidence < FALLBACK_CONFIDENCE) {
@@ -131,7 +199,6 @@ class HandwritingRecognizer(private val engine: InkRecognitionEngine) {
         val primaryText = primary.text.trim()
         val alternateText = alternate?.text?.trim()
             ?.takeIf { it.isNotBlank() && it != primaryText }
-        if (primaryText.isBlank() && alternateText == null) return null
         return InkTextRegion(
             id = group.id,
             text = primaryText,
@@ -143,9 +210,7 @@ class HandwritingRecognizer(private val engine: InkRecognitionEngine) {
             right = group.bounds.right,
             bottom = group.bounds.bottom,
             strokeIds = group.strokes.map(PageStroke::id).distinct(),
-            words = spellingWords(group.bounds, wordGroups(group.strokes).mapNotNull { strokes ->
-                strokes.boundsOrNull()?.let { WordStrokes(it, strokes.map(PageStroke::id).distinct().sorted()) }
-            }, primary, alternate),
+            words = spellingWords(group.bounds, ink, primary, alternate),
         )
     }
 
@@ -172,6 +237,16 @@ internal data class HandwritingGroup(
     val strokes: List<PageStroke>,
     val bounds: InkBounds,
 )
+
+// Use ordered projections, including their placement, so a split, move or resize cannot
+// inherit a reading. The display id can change just because another line was inserted above.
+private fun List<PageStroke>.sourceHash(sources: Map<String, String>) = buildString {
+    for (part in this@sourceHash) {
+        append(part.id).append(':').append(sources.getValue(part.id))
+        append(':').append(part.pageBounds).append(':').append(part.offsetX).append(':').append(part.offsetY)
+        append(':').append(part.scaleX).append(':').append(part.scaleY).append(';')
+    }
+}.sha256()
 
 internal fun segmentHandwriting(
     strokes: List<PageStroke>,
@@ -232,8 +307,13 @@ private fun temporalLines(strokes: List<PageStroke>): List<List<PageStroke>> {
         val x = (box.left + box.right) / 2f
         val y = (box.top + box.bottom) / 2f
         val current = lines.last()
-        val baseline = if (baselineCenters.isEmpty()) y else baselineCenters.median()
-        if (current.isNotEmpty() && abs(y - baseline) > downward && x < rightmost - returnLeft) {
+        val baseline = if (baselineCenters.isEmpty()) {
+            current.firstOrNull()?.pageBounds?.center?.y ?: y
+        } else {
+            baselineCenters.median()
+        }
+        val distance = abs(y - baseline)
+        if (current.isNotEmpty() && distance > downward && (x < rightmost - returnLeft || distance > downward * 2)) {
             lines.add(mutableListOf())
             baselineCenters = mutableListOf()
             rightmost = Float.NEGATIVE_INFINITY
@@ -244,15 +324,19 @@ private fun temporalLines(strokes: List<PageStroke>): List<List<PageStroke>> {
     }
 
     val stable = lines.filter { it.size > 2 }.map { it.toMutableList() }.toMutableList()
-    val delayed = lines.filter { it.size <= 2 }.flatten()
     if (stable.isEmpty()) return lines.filter { it.isNotEmpty() }
-    delayed.forEach { stroke ->
-        val y = stroke.pageBounds?.let { (it.top + it.bottom) / 2f } ?: return@forEach
-        stable.minBy { line ->
-            abs(y - line.mapNotNull { item -> item.pageBounds?.let { (it.top + it.bottom) / 2f } }.median())
-        } += stroke
-    }
-    return stable
+    // A late dot or cross can rejoin its line. A new word well below the text stays together.
+    val detached = lines.filter { it.size <= 2 }.map { line ->
+        line.filter { stroke ->
+            val y = requireNotNull(stroke.pageBounds).center.y
+            fun distance(candidate: List<PageStroke>) = abs(y - candidate.mapNotNull { it.pageBounds?.center?.y }.median())
+            val nearest = stable.minBy(::distance)
+            val far = distance(nearest) > downward * 2
+            if (!far) nearest += stroke
+            far
+        }
+    }.filter { it.isNotEmpty() }
+    return stable + detached
 }
 
 private fun chunkLine(strokes: List<PageStroke>): List<List<PageStroke>> {

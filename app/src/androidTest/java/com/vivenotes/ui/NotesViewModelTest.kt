@@ -41,12 +41,16 @@ import com.vivenotes.ai.FormulaRecognitionResult
 import com.vivenotes.ai.ImageTextResult
 import com.vivenotes.ai.InkRecognitionEngine
 import com.vivenotes.ai.InkTextRegion
+import com.vivenotes.ai.InkWord
+import com.vivenotes.data.HandwritingSpelling
+import com.vivenotes.data.SpellingIssue
 import com.vivenotes.ai.InkTextRegionsCodec
 import com.vivenotes.ai.TextRecognitionResult
 import com.vivenotes.ai.inkPageLayout
 import com.vivenotes.data.AttachmentStore
 import com.vivenotes.data.ImageTextIndexer
 import com.vivenotes.data.InkTextIndexer
+import com.vivenotes.data.InkTextPageRequest
 import com.vivenotes.data.db.AttachmentEntity
 import com.vivenotes.data.db.AttachmentTextEntity
 import com.vivenotes.data.db.ImageTextStatus
@@ -1016,6 +1020,122 @@ class NotesViewModelTest {
 
         assertEquals(listOf(handwrittenLine), vm.inkDescriptions.value)
         collecting.cancel()
+    }
+
+    @Test
+    fun unrelatedWritingNeverEmitsAnEmptyUnderlineWhileWaitingForRecognition() = runTest(dispatcher) {
+        seedStarterText()
+        val spelling = HandwritingSpelling(InstrumentationRegistry.getInstrumentation().targetContext)
+        val wasEnabled = spelling.enabled.value
+        val vm = NotesViewModel(repository, attachments, editorDefaults, viewSettings, penSettings,
+            inkDispatcher = dispatcher, spelling = spelling)
+        val seen = mutableListOf<List<SpellingIssue>>()
+        val collector = launch { vm.spellingIssues.toList(seen) }
+        try {
+            spelling.setEnabled(true)
+            advanceUntilIdle()
+            vm.selectTool(DrawTool.Pen(0))
+            vm.onStrokeFinished(inkStroke(10f to 20f, 40f to 35f))
+            advanceUntilIdle()
+            val source = vm.strokes.value.single()
+            val bounds = requireNotNull(source.pageBounds)
+            val word = InkWord("spelingg", bounds.left, bounds.top, bounds.right, bounds.bottom, listOf(source.id), true)
+            val page = firstPageId()
+            saveHandwritingReading(page, listOf(handwrittenLine.copy(words = listOf(word))))
+            advanceUntilIdle()
+            val issue = SpellingIssue(page, word)
+            assertEquals(listOf(issue), seen.last())
+            seen.clear()
+
+            vm.onStrokeFinished(inkStroke(300f to 300f, 330f to 315f))
+            advanceUntilIdle()
+            assertTrue(repository.inkTextFor(listOf(page)).isEmpty())
+            assertEquals(listOf(issue), vm.spellingIssues.value)
+            assertTrue("a distant stroke made the underline blink: $seen", seen.none { issue !in it })
+
+            vm.onStrokeFinished(inkStroke(25f to 21f, 26f to 32f))
+            advanceUntilIdle()
+            assertTrue(vm.spellingIssues.value.isEmpty())
+        } finally {
+            collector.cancel()
+            spelling.setEnabled(wasEnabled)
+        }
+    }
+
+    @Test
+    fun spellingKeepsOnlyTheOpenPageAndReusesAnExplicitSearchReading() = runTest(dispatcher) {
+        seedStarterText()
+        val first = firstPageId()
+        val second = repository.createPage(repository.pageById(first)!!.sectionId)
+        for (page in listOf(first, second)) {
+            repository.addStroke(InkCodec.encode(inkStroke(10f to 20f, 40f to 35f), page, seq = 0, pen = PenPreset()))
+        }
+        val spelling = HandwritingSpelling(InstrumentationRegistry.getInstrumentation().targetContext)
+        val wasEnabled = spelling.enabled.value
+        var calls = 0
+        var suspendNext = false
+        var cancelled = false
+        val engine = object : InkRecognitionEngine by NoReadingEngine {
+            override suspend fun recognizeText(image: Bitmap): TextRecognitionResult {
+                calls++
+                if (suspendNext) {
+                    suspendNext = false
+                    try {
+                        kotlinx.coroutines.awaitCancellation()
+                    } finally {
+                        cancelled = true
+                    }
+                }
+                val word = "spelingg"
+                return TextRecognitionResult(word, .99f, (0..word.length).map { it.toFloat() / word.length },
+                    List(word.length) { .99f })
+            }
+        }
+        val indexer = InkTextIndexer(repository, engine, dispatcher = dispatcher)
+        val vm = NotesViewModel(repository, attachments, editorDefaults, viewSettings, penSettings,
+            inkDispatcher = dispatcher, inkText = indexer, spelling = spelling)
+        val collecting = launch { vm.spellingIssues.collect {} }
+        try {
+            spelling.setEnabled(true)
+            for ((index, page) in listOf(first, second, first).withIndex()) {
+                vm.openPage(page)
+                advanceUntilIdle()
+                assertEquals(page, vm.spellingIssues.value.single().pageId)
+                assertEquals(index + 1, calls)
+                assertNull(repository.lastInkReading(first))
+                assertNull(repository.lastInkReading(second))
+            }
+            val originalMark = vm.spellingIssues.value.single()
+            vm.selectTool(DrawTool.Pen(0))
+            vm.onStrokeFinished(inkStroke(300f to 300f, 340f to 315f))
+            advanceUntilIdle()
+            assertEquals(4, calls)
+            assertTrue(originalMark in vm.spellingIssues.value)
+            assertNull(repository.lastInkReading(first))
+
+            indexer.request(listOf(InkTextPageRequest(second, inkPageLayout(emptyList()))))
+            advanceUntilIdle()
+            assertNotNull(repository.lastInkReading(second))
+            val callsAfterSearch = calls
+            vm.openPage(second)
+            advanceUntilIdle()
+            assertEquals(second, vm.spellingIssues.value.single().pageId)
+            assertEquals(callsAfterSearch, calls)
+
+            // Leave A while its engine call is suspended. B already has a search reading.
+            suspendNext = true
+            vm.openPage(first)
+            advanceUntilIdle()
+            assertFalse("A did not enter the recognizer", suspendNext)
+            vm.openPage(second)
+            advanceUntilIdle()
+            assertTrue("A's recognition job survived leaving its page", cancelled)
+            assertEquals(second, vm.spellingIssues.value.single().pageId)
+            assertNull(repository.lastInkReading(first))
+        } finally {
+            collecting.cancel()
+            spelling.setEnabled(wasEnabled)
+        }
     }
 
     /** A reading by another engine is stale: it is read again, never described. */

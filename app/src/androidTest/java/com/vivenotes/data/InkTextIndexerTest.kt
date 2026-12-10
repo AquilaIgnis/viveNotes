@@ -186,15 +186,71 @@ class InkTextIndexerTest {
         }
         val indexer = InkTextIndexer(repository, engine)
         indexer.setEnabled(false)
-        val request = InkTextPageRequest(pageId, inkPageLayout(emptyList()), forSpelling = true)
-        indexer.request(listOf(request))
-        indexer.awaitIdle()
+        val request = InkTextPageRequest(pageId, inkPageLayout(emptyList()))
+        val target = indexer.readForEditor(request, emptyList()).single().words.single()
         assertFalse(indexer.progress.value.enabled)
-        val reading = repository.inkTextFor(listOf(pageId)).getValue(pageId)
-        val target = InkTextRegionsCodec.decode(reading.regionsJson).single().words.single()
+        assertTrue(repository.lastInkReading(pageId) == null)
         assertEquals(word, target.text)
         assertEquals(listOf("first"), target.strokeIds)
         assertEquals(listOf("first"), repository.inkFor(pageId).map { it.id })
+    }
+
+    @Test
+    fun anEditedPhraseReadsOnlyNewInkAndKeepsCorrectAndFlaggedWords() = runBlocking {
+        repository.addStroke(stroke("pencil", 54f, 20f))
+        val layout = InkPageLayout("cell", listOf(InkCellBounds("cell", InkBounds(0f, 0f, 300f, 100f))))
+        val request = InkTextPageRequest(pageId, layout)
+        fun reading(text: String) = TextRecognitionResult(text, .99f,
+            (0..text.length).map { it.toFloat() / text.length }, List(text.length) { .99f })
+        val first = InkTextIndexer(repository, TextEngine { reading("recieve pencil") })
+        first.request(listOf(request))
+        first.awaitIdle()
+        suspend fun words() = InkTextRegionsCodec.decode(
+            repository.inkTextFor(listOf(pageId)).getValue(pageId).regionsJson,
+        ).single()
+        val original = words().words
+        assertEquals(listOf("recieve", "pencil"), original.map { it.text })
+
+        repository.addStroke(stroke("append", 100f, 20f))
+        assertTrue(repository.inkTextFor(listOf(pageId)).isEmpty())
+        // A fresh indexer must reuse the two stored word readings with no process-local state.
+        val engine = TextEngine { reading("today") }
+        val reopened = InkTextIndexer(repository, engine)
+        reopened.request(listOf(request))
+        reopened.awaitIdle()
+        assertEquals(1, engine.calls.get())
+        assertEquals("recieve pencil today", words().text)
+        assertEquals(original, words().words.take(2))
+
+        // A pen stroke added inside the first word retires only that word's result.
+        repository.addStroke(stroke("cross", 10f, 21f))
+        reopened.request(listOf(request))
+        reopened.awaitIdle()
+        assertEquals(2, engine.calls.get())
+        assertEquals("today pencil today", words().text)
+        assertEquals(original.last(), words().words[1])
+        reopened.clear()
+        assertTrue(repository.lastInkReading(pageId) == null)
+    }
+
+    @Test
+    fun writingBelowAnUnreadableMarkReusesItsEmptyReading() = runBlocking {
+        val engine = TextEngine { call -> TextRecognitionResult(if (call == 1) "" else "fresh", .99f) }
+        val indexer = InkTextIndexer(repository, engine)
+        val request = InkTextPageRequest(pageId, inkPageLayout(emptyList()))
+        indexer.request(listOf(request))
+        indexer.awaitIdle()
+        assertEquals(InkTextStatus.Empty, repository.inkTextFor(listOf(pageId)).getValue(pageId).status)
+
+        repository.addStroke(stroke("below", 10f, 220f))
+        indexer.request(listOf(request))
+        indexer.awaitIdle()
+        val stored = repository.inkTextFor(listOf(pageId)).getValue(pageId)
+        assertEquals(2, engine.calls.get())
+        assertEquals(1, stored.regionCount)
+        val fresh = InkTextRegionsCodec.decode(stored.regionsJson).single { it.hasReading }
+        assertEquals("fresh", fresh.text)
+        assertEquals(listOf("below"), fresh.strokeIds)
     }
 
     @Test
