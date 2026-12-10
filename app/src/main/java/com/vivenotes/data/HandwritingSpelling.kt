@@ -165,7 +165,12 @@ internal fun AssetManager.wordGraph(path: String): WordGraph {
 class HandwritingSpelling(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("handwriting_spelling", Context.MODE_PRIVATE)
-    private val _enabled = MutableStateFlow(prefs.getBoolean("enabled", false))
+    /**
+     * The checker is English-only, so until the writer flips the switch it is on exactly when the
+     * app runs in English. Unset, the default follows a later change of the device's language.
+     */
+    private val _enabled = MutableStateFlow(
+        prefs.getBoolean(ENABLED, app.resources.configuration.locales[0].language == Locale.ENGLISH.language))
     val enabled = _enabled.asStateFlow()
     private val _revision = MutableStateFlow(0L)
     val revision = _revision.asStateFlow()
@@ -199,7 +204,7 @@ class HandwritingSpelling(context: Context) {
     }
 
     fun setEnabled(value: Boolean) {
-        prefs.edit { putBoolean("enabled", value) }
+        prefs.edit { putBoolean(ENABLED, value) }
         _enabled.value = value
     }
 
@@ -239,6 +244,7 @@ class HandwritingSpelling(context: Context) {
 
     private companion object {
         const val TAG = "HandwritingSpelling"
+        const val ENABLED = "enabled"
 
         /** In the app's files, which backups leave out: the list stays on this device. */
         const val PERSONAL_WORDS = "spelling/personal-en_US.dawg"

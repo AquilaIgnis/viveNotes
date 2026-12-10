@@ -2,6 +2,7 @@ package com.vivenotes.data
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.res.Configuration
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -9,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.chaquo.python.Python
 import com.vivenotes.ai.InkWord
 import java.io.File
+import java.util.Locale
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -97,6 +99,32 @@ class HandwritingSpellingTest {
         } finally {
             target.deleteSharedPreferences(name)
             files.deleteRecursively()
+        }
+    }
+
+    @Test fun checkingIsOnByDefaultOnlyWhenTheAppRunsInEnglish() {
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        val name = "ink-spelling-test-" + java.util.UUID.randomUUID()
+        fun inLanguage(locale: Locale): Context {
+            val configuration = Configuration(target.resources.configuration).apply { setLocale(locale) }
+            return object : ContextWrapper(target.createConfigurationContext(configuration)) {
+                override fun getApplicationContext(): Context = this
+                override fun getSharedPreferences(requested: String, mode: Int) =
+                    target.getSharedPreferences(if (requested == "handwriting_spelling") name else requested, mode)
+            }
+        }
+        try {
+            assertTrue(HandwritingSpelling(inLanguage(Locale.US)).enabled.value)
+            assertTrue(HandwritingSpelling(inLanguage(Locale.UK)).enabled.value)
+            assertFalse(HandwritingSpelling(inLanguage(Locale.GERMANY)).enabled.value)
+            assertFalse(HandwritingSpelling(inLanguage(Locale.JAPAN)).enabled.value)
+            // Once the writer chooses, the choice holds in any language.
+            HandwritingSpelling(inLanguage(Locale.US)).setEnabled(false)
+            assertFalse(HandwritingSpelling(inLanguage(Locale.US)).enabled.value)
+            HandwritingSpelling(inLanguage(Locale.GERMANY)).setEnabled(true)
+            assertTrue(HandwritingSpelling(inLanguage(Locale.GERMANY)).enabled.value)
+        } finally {
+            target.deleteSharedPreferences(name)
         }
     }
 }
