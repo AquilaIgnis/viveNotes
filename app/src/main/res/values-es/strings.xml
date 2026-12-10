@@ -929,7 +929,7 @@
     <string name="spelling_section">Ortografía de la escritura a mano</string>
     <string name="spelling_enable">Revisar palabras manuscritas (inglés de EE. UU.)</string>
     <string name="spelling_word">Posible error ortográfico: %1$s</string>
-    <string name="spelling_ignore">Ignorar una vez</string>
-    <string name="spelling_add">Añadir al diccionario de ViveNotes</string>
+    <string name="spelling_ignore">Ignorar</string>
+    <string name="spelling_add">Añadir al diccionario</string>
     <string name="spelling_dismiss_guide">Cerrar la ayuda de ortografía</string>
 </resources>

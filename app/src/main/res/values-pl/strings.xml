@@ -935,7 +935,7 @@
     <string name="spelling_section">Pisownia odręczna</string>
     <string name="spelling_enable">Sprawdzaj odręczne słowa (angielski amerykański)</string>
     <string name="spelling_word">Możliwy błąd pisowni: %1$s</string>
-    <string name="spelling_ignore">Zignoruj raz</string>
-    <string name="spelling_add">Dodaj do słownika ViveNotes</string>
+    <string name="spelling_ignore">Zignoruj</string>
+    <string name="spelling_add">Dodaj do słownika</string>
     <string name="spelling_dismiss_guide">Zamknij podpowiedź pisowni</string>
 </resources>

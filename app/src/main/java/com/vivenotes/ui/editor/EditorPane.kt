@@ -72,6 +72,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -1340,7 +1341,12 @@ fun EditorPane(
         // Provided so containers and the title read the page's colours, which may be nothing like
         // the shell's — a white page inside a dark app, or a page painted from the Page Color menu.
         CompositionLocalProvider(LocalCanvasColors provides canvas, LocalPageEditors provides pageEditors) {
-            PageViewport(zoom, horizontal, vertical) {
+            val guideBackdrop = if (spellingGuide != null) {
+                val pageLayer = rememberGraphicsLayer()
+                val inkLayer = rememberGraphicsLayer()
+                remember(pageLayer, inkLayer) { SpellingGuideBackdrop(pageLayer, inkLayer) }
+            } else null
+            PageViewport(zoom, horizontal, vertical, Modifier.recordSpellingBackdrop(guideBackdrop?.page)) {
                 // One coordinate space. An outline's stored (x, y) is measured from this corner, and
                 // so are the sheet, the ruling and the margin guides drawn behind it — before, the
                 // content sat in a box below the title and the two disagreed by the height of the
@@ -1869,7 +1875,7 @@ fun EditorPane(
                 pan = remember(horizontal, vertical, scope, flingSpec) {
                     ScrollStatePan(horizontal, vertical, scope, flingSpec)
                 },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().recordSpellingBackdrop(guideBackdrop?.ink),
                 hasClipboard = hasClipboard,
                 onRequestPaste = requestPasteAt,
                 // The free hand points while the other holds a drawing tool. Its tap does the two
@@ -2227,7 +2233,7 @@ fun EditorPane(
             spellingGuide?.let { guide ->
                 SpellingGuideBubble(guide, pageToView = {
                     inkPageToView(zoom, density.density, horizontal.value.toFloat(), vertical.value.toFloat())
-                }, onDismiss = { spellingGuide = null })
+                }, backdrop = guideBackdrop, onDismiss = { spellingGuide = null })
             }
 
             pastesLoadingAt.forEach { point ->
@@ -2295,10 +2301,11 @@ private fun PageViewport(
     zoom: Float,
     horizontal: ScrollState,
     vertical: ScrollState,
+    modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .verticalScroll(vertical),
     ) {

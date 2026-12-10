@@ -883,7 +883,7 @@
     <string name="spelling_section">手書きのスペルチェック</string>
     <string name="spelling_enable">手書きの単語をチェック（アメリカ英語）</string>
     <string name="spelling_word">スペルミスの可能性があります：%1$s</string>
-    <string name="spelling_ignore">今回は無視</string>
-    <string name="spelling_add">ViveNotes の辞書に追加</string>
+    <string name="spelling_ignore">無視</string>
+    <string name="spelling_add">辞書に追加</string>
     <string name="spelling_dismiss_guide">スペルのヒントを閉じる</string>
 </resources>

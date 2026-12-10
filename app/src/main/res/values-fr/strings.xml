@@ -901,7 +901,7 @@
     <string name="spelling_section">Orthographe des notes manuscrites</string>
     <string name="spelling_enable">Vérifier les mots manuscrits (anglais américain)</string>
     <string name="spelling_word">Faute possible : %1$s</string>
-    <string name="spelling_ignore">Ignorer cette fois</string>
-    <string name="spelling_add">Ajouter au dictionnaire ViveNotes</string>
+    <string name="spelling_ignore">Ignorer</string>
+    <string name="spelling_add">Ajouter au dictionnaire</string>
     <string name="spelling_dismiss_guide">Fermer l’aide orthographique</string>
 </resources>

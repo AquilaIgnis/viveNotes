@@ -1,10 +1,21 @@
 package com.vivenotes.ui.editor
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.test.platform.app.InstrumentationRegistry
@@ -152,5 +163,89 @@ class InkSpellingOverlayTest {
             guideClose.assertDoesNotExist()
         }
         compose.runOnIdle { assertEquals(listOf(false, true), dismissals) }
+    }
+
+    @Test fun suggestionsIgnoreAndAddShareOneScrollableRowInANarrowWindow() {
+        val choices = listOf("receive", "receiver", "received")
+        var added = false
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(320.dp, 500.dp))) {
+                ViveNotesTheme {
+                    SpellingSuggestionMenu(choices, onDismiss = {}, onChoose = {},
+                        onIgnore = {}, onAdd = { added = true })
+                }
+            }
+        }
+        val ignore = context.getString(R.string.spelling_ignore)
+        val add = context.getString(R.string.spelling_add)
+        val buttons = (choices + ignore + add).map { compose.onNodeWithText(it) }
+        val bounds = buttons.map { it.getUnclippedBoundsInRoot() }
+        bounds.zipWithNext().forEach { (previous, next) ->
+            assertEquals(previous.top.value, next.top.value, 1f)
+            assertTrue(previous.right <= next.left)
+        }
+        buttons.first().assertIsDisplayed()
+        buttons.last().assertIsNotDisplayed().performScrollTo().assertIsDisplayed().performTouchInput { click() }
+        compose.runOnIdle { assertTrue(added) }
+    }
+
+    @Test fun selectedGuideBlursTheInkBehindItAsItChanges() {
+        var inkVisible by mutableStateOf(true)
+        compose.setContent {
+            ViveNotesTheme {
+                val density = LocalDensity.current.density
+                val pageLayer = rememberGraphicsLayer()
+                val inkLayer = rememberGraphicsLayer()
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().recordSpellingBackdrop(pageLayer).drawBehind { drawRect(Color.White) })
+                    Box(Modifier.fillMaxSize().recordSpellingBackdrop(inkLayer).drawBehind {
+                        if (inkVisible) drawRect(Color.Black, size = Size(100.dp.toPx(), size.height))
+                    })
+                    SpellingGuideBubble(SpellingGuide(issue.word, "receive"), pageToView = {
+                        inkPageToView(1f, density, 0f, 0f)
+                    }, backdrop = SpellingGuideBackdrop(pageLayer, inkLayer), onDismiss = {})
+                }
+            }
+        }
+        val top = guideClose.getUnclippedBoundsInRoot().top
+        val y = with(compose.density) { (top + 5.dp).roundToPx() }
+        val center = with(compose.density) { 100.dp.roundToPx() }
+        val step = with(compose.density) { 25.dp.roundToPx() }
+        compose.waitUntil(5_000) {
+            val pixels = compose.onRoot().captureToImage().toPixelMap()
+            val mid = pixels[center, y].red
+            mid > pixels[center - step, y].red + 0.05f && pixels[center + step, y].red > mid + 0.05f
+        }
+        compose.runOnIdle { inkVisible = false }
+        compose.waitUntil(5_000) {
+            val pixels = compose.onRoot().captureToImage().toPixelMap()
+            kotlin.math.abs(pixels[center - step, y].red - pixels[center + step, y].red) < 0.02f
+        }
+    }
+
+    @Test fun menuSoftensASharpEdgeOnThePageBehindIt() {
+        var open by mutableStateOf(false)
+        compose.setContent {
+            ViveNotesTheme {
+                Box(Modifier.fillMaxSize().drawBehind {
+                    drawRect(Color.White)
+                    drawRect(Color.Black, size = Size(size.width / 2, size.height))
+                }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(24.dp)) {
+                        if (open) SpellingSuggestionMenu(listOf("receive"), onDismiss = {},
+                            onChoose = {}, onIgnore = {}, onAdd = {})
+                    }
+                }
+            }
+        }
+        compose.runOnIdle { open = true }
+        compose.waitUntil(5_000) {
+            val pixels = compose.onNode(isPopup()).captureToImage().toPixelMap()
+            val y = pixels.height / 6
+            val dark = pixels[pixels.width / 3, y].red
+            val middle = pixels[pixels.width / 2, y].red
+            val light = pixels[2 * pixels.width / 3, y].red
+            middle > dark + 0.05f && light > middle + 0.05f
+        }
     }
 }

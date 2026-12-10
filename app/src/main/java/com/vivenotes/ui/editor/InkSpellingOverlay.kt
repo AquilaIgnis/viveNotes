@@ -5,13 +5,15 @@ import android.graphics.RectF
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -23,9 +25,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.*
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import com.vivenotes.R
 import com.vivenotes.ai.InkWord
 import com.vivenotes.data.SpellingIssue
@@ -90,30 +89,25 @@ internal fun InkSpellingOverlay(
                     }
                 ) {
                     if (issue == selected) {
-                        Popup(position, onDismissRequest = { onSelect(null) },
-                            properties = PopupProperties(focusable = true)) {
-                            val choices by produceState<List<String>?>(null, issue) {
-                                value = suggestions(issue)
-                            }
-                            Surface(shape = MaterialTheme.shapes.medium, tonalElevation = 3.dp, shadowElevation = 4.dp) {
-                                Column(Modifier.widthIn(min = 180.dp, max = 280.dp).heightIn(max = 360.dp)
-                                    .verticalScroll(rememberScrollState())) {
-                                    Text(label, Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        style = MaterialTheme.typography.labelMedium)
-                                    if (choices == null) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
-                                    choices.orEmpty().forEach { choice ->
-                                        DropdownMenuItem(text = { Text(choice) }, onClick = {
-                                            onSelect(null)
-                                            onShowGuide(SpellingGuide(w, choice))
-                                        })
-                                    }
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.spelling_ignore)) },
-                                        onClick = { onSelect(null); dismiss(issue, false) })
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.spelling_add)) },
-                                        onClick = { onSelect(null); dismiss(issue, true) })
-                                }
-                            }
+                        val choices by produceState<List<String>?>(null, issue) {
+                            value = suggestions(issue)
                         }
+                        SpellingSuggestionMenu(
+                            choices = choices,
+                            onDismiss = { onSelect(null) },
+                            onChoose = { choice ->
+                                onSelect(null)
+                                onShowGuide(SpellingGuide(w, choice))
+                            },
+                            onIgnore = {
+                                onSelect(null)
+                                dismiss(issue, false)
+                            },
+                            onAdd = {
+                                onSelect(null)
+                                dismiss(issue, true)
+                            },
+                        )
                     }
                 }
             }
@@ -121,22 +115,39 @@ internal fun InkSpellingOverlay(
     }
 }
 
+// Replay the page and its ink under the guide so the blur follows writing and scrolling.
+internal class SpellingGuideBackdrop(val page: GraphicsLayer, val ink: GraphicsLayer)
+
+internal fun Modifier.recordSpellingBackdrop(layer: GraphicsLayer?): Modifier =
+    if (layer == null) this else drawWithContent {
+        layer.record { this@drawWithContent.drawContent() }
+        drawLayer(layer)
+    }
+
 /** A viewport overlay anchored to the original word, even during erasure and re-recognition. */
 @Composable
-internal fun SpellingGuideBubble(guide: SpellingGuide, pageToView: () -> Matrix, onDismiss: () -> Unit) {
+internal fun SpellingGuideBubble(guide: SpellingGuide, pageToView: () -> Matrix,
+                                backdrop: SpellingGuideBackdrop? = null, onDismiss: () -> Unit) {
+    var position by remember { mutableStateOf(IntOffset.Zero) }
     val opacity = remember(guide) { Animatable(0f) }
     val fade = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     LaunchedEffect(opacity) { opacity.animateTo(1f, fade) }
     Layout(modifier = Modifier.fillMaxSize(), content = {
-        Surface(
+        SpellingSurface(
             modifier = Modifier.graphicsLayer { alpha = opacity.value },
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            shadowElevation = 3.dp,
+            hasBackdrop = backdrop != null,
+            backdrop = {
+                if (backdrop != null) Spacer(Modifier.fillMaxSize().drawBehind {
+                    translate(-position.x.toFloat(), -position.y.toFloat()) {
+                        drawLayer(backdrop.page)
+                        drawLayer(backdrop.ink)
+                    }
+                })
+            },
         ) {
             Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(guide.suggestion, Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.titleMedium)
+                    style = MaterialTheme.typography.labelLarge)
                 IconButton(onClick = onDismiss) {
                     Icon(MaterialSymbols.Close, contentDescription = stringResource(R.string.spelling_dismiss_guide))
                 }
@@ -155,19 +166,9 @@ internal fun SpellingGuideBubble(guide: SpellingGuide, pageToView: () -> Matrix,
                 val x = bounds.centerX().roundToInt() - bubble.width / 2
                 val above = bounds.top.roundToInt() - gap - bubble.height
                 val y = if (above >= 0) above else bounds.bottom.roundToInt() + gap
-                bubble.place(x.coerceIn(0, width - bubble.width), y.coerceIn(0, height - bubble.height))
+                position = IntOffset(x.coerceIn(0, width - bubble.width), y.coerceIn(0, height - bubble.height))
+                bubble.place(position)
             }
         }
-    }
-}
-
-private val position = object : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection,
-                                   popupContentSize: IntSize): IntOffset {
-        val above = anchorBounds.top - popupContentSize.height
-        return IntOffset(
-            (anchorBounds.center.x - popupContentSize.width / 2).coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)),
-            (if (above >= 0) above else anchorBounds.bottom).coerceIn(0, (windowSize.height - popupContentSize.height).coerceAtLeast(0)),
-        )
     }
 }

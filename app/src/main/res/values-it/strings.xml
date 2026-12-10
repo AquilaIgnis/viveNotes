@@ -901,7 +901,7 @@
     <string name="spelling_section">Ortografia della scrittura a mano</string>
     <string name="spelling_enable">Controlla le parole scritte a mano (inglese americano)</string>
     <string name="spelling_word">Possibile errore: %1$s</string>
-    <string name="spelling_ignore">Ignora una volta</string>
-    <string name="spelling_add">Aggiungi al dizionario di ViveNotes</string>
+    <string name="spelling_ignore">Ignora</string>
+    <string name="spelling_add">Aggiungi al dizionario</string>
     <string name="spelling_dismiss_guide">Chiudi l’aiuto ortografico</string>
 </resources>
