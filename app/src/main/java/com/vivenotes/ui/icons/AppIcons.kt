@@ -41,6 +41,7 @@ class AppIcons(neutral: Color, accent: Color, warn: Color, create: Color) {
     val closeNotebook = closeNotebookGlyph(neutral, accent)
     val closedNotebooks = closedNotebooksGlyph(neutral, accent)
     val integrated = integratedGlyph(neutral, accent)
+    val dictionary = dictionaryGlyph(neutral, accent)
     val hardware = hardwareGlyph(neutral, accent)
     val linkPreview = linkPreviewGlyph(neutral, accent)
     val about = aboutGlyph(neutral, accent)

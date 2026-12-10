@@ -1926,7 +1926,28 @@ class NotesViewModel(
     fun dismissSpelling(issue: SpellingIssue, all: Boolean) {
         val spelling = spelling ?: return
         // Adding a word rewrites the personal dictionary's file.
-        if (issue in spellingIssues.value) viewModelScope.launch(Dispatchers.IO) { spelling.dismiss(issue, all) }
+        if (issue in spellingIssues.value) viewModelScope.launch(dictionaryEdits) { spelling.dismiss(issue, all) }
+    }
+
+    /**
+     * Edits rewrite the personal dictionary's file. One at a time, in the order asked, so an Undo
+     * cannot run ahead of the removal it undoes.
+     */
+    private val dictionaryEdits = Dispatchers.IO.limitedParallelism(1)
+
+    /** The words the writer added to the spelling dictionary, in order; null until they are read. */
+    val personalWords: StateFlow<List<String>?> = (spelling?.revision ?: flowOf(0L))
+        .mapLatest { withContext(dictionaryEdits) { spelling?.personalWords().orEmpty() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun removePersonalWords(words: Collection<String>) {
+        val spelling = spelling ?: return
+        viewModelScope.launch(dictionaryEdits) { spelling.removePersonalWords(words) }
+    }
+
+    fun addPersonalWords(words: Collection<String>) {
+        val spelling = spelling ?: return
+        viewModelScope.launch(dictionaryEdits) { spelling.addPersonalWords(words) }
     }
 
     suspend fun spellingSuggestions(issue: SpellingIssue): List<String> = withContext(inkDispatcher) {

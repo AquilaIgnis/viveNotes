@@ -20,10 +20,13 @@ import com.vivenotes.ui.panel.ToolPane
 @Immutable
 data class AiActions(
     val openIntegrated: () -> Unit,
+    /** The words added to the handwriting spelling dictionary, a screen of their own. */
+    val openDictionary: () -> Unit = {},
 )
 
 internal object SettingsTags {
     const val INTEGRATED = "settings-integrated"
+    const val DICTIONARY = "settings-dictionary"
     const val HARDWARE = "settings-hardware"
     const val LINK_PREVIEWS = "settings-link-previews"
     const val ABOUT = "settings-about"
@@ -66,6 +69,15 @@ internal fun SettingsTab(
                 label = stringResource(R.string.settings_integrated_ai),
                 onClick = ai.openIntegrated,
                 icon = { active -> TwoToneIcon({ it.integrated }, active) },
+            )
+        }
+
+        // The spelling checker's word list: kept on this device, and kept with the checker off.
+        Box(Modifier.testTag(SettingsTags.DICTIONARY)) {
+            RibbonCommand(
+                label = stringResource(R.string.settings_dictionary),
+                onClick = ai.openDictionary,
+                icon = { active -> TwoToneIcon({ it.dictionary }, active) },
             )
         }
 

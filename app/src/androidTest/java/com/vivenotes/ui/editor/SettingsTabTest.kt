@@ -23,6 +23,7 @@ class SettingsTabTest {
     val compose = createComposeRule()
 
     private var opened = false
+    private var dictionaryOpened = false
     private var pane: ToolPane? = null
 
     /**
@@ -39,6 +40,15 @@ class SettingsTabTest {
         compose.onNodeWithTag(SettingsTags.INTEGRATED).performClick()
 
         assertTrue(opened)
+    }
+
+    @Test
+    fun dictionaryOpensTheWordList() {
+        setTab()
+
+        compose.onNodeWithTag(SettingsTags.DICTIONARY).assertIsDisplayed().performClick()
+
+        assertTrue(dictionaryOpened)
     }
 
     @Test
@@ -115,7 +125,7 @@ class SettingsTabTest {
         compose.setContent {
             ViveNotesTheme {
                 SettingsTab(
-                    ai = AiActions(openIntegrated = { opened = true }),
+                    ai = AiActions(openIntegrated = { opened = true }, openDictionary = { dictionaryOpened = true }),
                     openPane = { pane = it },
                     viewSettings = ViewSettings(linkPreviews = linkPreviews),
                     onSetLinkPreviews = { linkPreviews = it },

@@ -661,6 +661,7 @@
 
     <!-- Settings tab. -->
     <string name="settings_integrated_ai">Integrated</string>
+    <string name="settings_dictionary">Dictionary</string>
     <string name="settings_hardware">Hardware</string>
     <string name="settings_link_previews">Link Previews</string>
     <string name="settings_about">About</string>
@@ -982,4 +983,19 @@
     <string name="spelling_ignore">Ignore</string>
     <string name="spelling_add">Add to dictionary</string>
     <string name="spelling_dismiss_guide">Dismiss spelling guide</string>
+    <string name="spelling_dictionary">Personal dictionary</string>
+    <string name="spelling_dictionary_search">Search words</string>
+    <string name="spelling_dictionary_clear_search">Clear search</string>
+    <string name="spelling_dictionary_empty">No words yet. Tap an underlined word and choose Add to dictionary to keep it here.</string>
+    <string name="spelling_dictionary_no_match">No words match “%1$s”</string>
+    <string name="spelling_dictionary_remove">Remove %1$s from the dictionary</string>
+    <string name="spelling_dictionary_removed">Removed “%1$s”</string>
+    <plurals name="spelling_dictionary_count">
+        <item quantity="one">%d word</item>
+        <item quantity="other">%d words</item>
+    </plurals>
+    <plurals name="spelling_dictionary_matches">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
 </resources>

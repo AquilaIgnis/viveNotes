@@ -215,13 +215,38 @@ class HandwritingSpelling(context: Context) {
     /** Adding to the dictionary rewrites its file, so call this off the main thread. */
     fun dismiss(issue: SpellingIssue, all: Boolean) {
         if (all) {
-            try {
-                personal.add(listOf(issue.word.text))
-            } catch (error: IOException) {
-                Log.w(TAG, "Could not save the personal dictionary", error)
-            }
+            addPersonalWords(listOf(issue.word.text))
         } else {
             prefs.edit { putBoolean(occurrence(issue.pageId, issue.word), true) }
+            _revision.update { it + 1 }
+        }
+    }
+
+    /**
+     * The words the writer added, lowercase and in order. The first call reads the file, so call
+     * this off the main thread.
+     */
+    fun personalWords(): List<String> = personal.words()
+
+    /** Rewrites the personal dictionary's file, so call this off the main thread. */
+    fun addPersonalWords(words: Collection<String>) {
+        try {
+            personal.add(words)
+        } catch (error: IOException) {
+            Log.w(TAG, "Could not save the personal dictionary", error)
+        }
+        _revision.update { it + 1 }
+    }
+
+    /**
+     * Takes [words] out of the personal dictionary, so they are flagged again. Rewrites its file, so
+     * call this off the main thread.
+     */
+    fun removePersonalWords(words: Collection<String>) {
+        try {
+            personal.remove(words)
+        } catch (error: IOException) {
+            Log.w(TAG, "Could not save the personal dictionary", error)
         }
         _revision.update { it + 1 }
     }

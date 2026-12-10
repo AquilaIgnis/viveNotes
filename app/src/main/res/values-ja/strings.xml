@@ -598,6 +598,7 @@
     <string name="file_delete_notebook">ノートブックを削除</string>
 
     <string name="settings_integrated_ai">統合AI</string>
+    <string name="settings_dictionary">辞書</string>
     <string name="settings_hardware">ハードウェア</string>
     <string name="settings_link_previews">リンクプレビュー</string>
     <string name="settings_about">情報</string>
@@ -886,4 +887,17 @@
     <string name="spelling_ignore">無視</string>
     <string name="spelling_add">辞書に追加</string>
     <string name="spelling_dismiss_guide">スペルのヒントを閉じる</string>
+    <string name="spelling_dictionary">個人用辞書</string>
+    <string name="spelling_dictionary_search">単語を検索</string>
+    <string name="spelling_dictionary_clear_search">検索をクリア</string>
+    <string name="spelling_dictionary_empty">まだ単語はありません。下線の付いた単語をタップして「辞書に追加」を選ぶと、ここに保存されます。</string>
+    <string name="spelling_dictionary_no_match">「%1$s」に一致する単語はありません</string>
+    <string name="spelling_dictionary_remove">%1$s を辞書から削除</string>
+    <string name="spelling_dictionary_removed">「%1$s」を削除しました</string>
+    <plurals name="spelling_dictionary_count">
+        <item quantity="other">%d語</item>
+    </plurals>
+    <plurals name="spelling_dictionary_matches">
+        <item quantity="other">%d件一致</item>
+    </plurals>
 </resources>

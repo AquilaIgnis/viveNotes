@@ -11,8 +11,6 @@ class PersonalDictionaryTest {
 
     private val file get() = File(folder.root, "spelling/personal-en_US.dawg")
 
-    private fun PersonalDictionary.words() = buildList { graph.forEachWord { word, _ -> add(word) } }
-
     @Test fun addedWordsAreSavedInLowercaseAndReadBack() {
         val dictionary = PersonalDictionary(file)
         assertTrue(dictionary.words().isEmpty())
@@ -35,6 +33,25 @@ class PersonalDictionaryTest {
         assertFalse(file.exists())
         assertTrue(dictionary.add(listOf("o'clock", "rock'n'roll")))
         assertEquals(listOf("o'clock", "rock'n'roll"), dictionary.words())
+    }
+
+    @Test fun removedWordsAreFlaggedAgainAndStayRemoved() {
+        val dictionary = PersonalDictionary(file)
+        dictionary.add(listOf("vivenotes", "zettel", "o'clock"))
+
+        assertTrue(dictionary.remove(listOf("ZETTEL", "o’clock", "never added")))
+        assertEquals(listOf("vivenotes"), dictionary.words())
+        assertFalse(dictionary.graph.contains("zettel", WordGraph.Case.LOWERCASE))
+        assertEquals(listOf("vivenotes"), PersonalDictionary(file).words())
+        assertFalse("the replacement was left behind", File(file.path + ".new").exists())
+
+        assertFalse(dictionary.remove(listOf("zettel")))
+        assertTrue(dictionary.remove(listOf("vivenotes")))
+        assertTrue(dictionary.words().isEmpty())
+        assertTrue(PersonalDictionary(file) { fail("$it") }.words().isEmpty())
+
+        assertTrue("a removed word can be added again", dictionary.add(listOf("zettel")))
+        assertEquals(listOf("zettel"), PersonalDictionary(file).words())
     }
 
     @Test fun anUnreadableFileReadsAsEmptyAndIsReplacedByTheNextWord() {

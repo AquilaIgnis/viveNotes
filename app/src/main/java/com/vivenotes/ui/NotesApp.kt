@@ -150,6 +150,7 @@ import com.vivenotes.R
 import com.vivenotes.BuildConfig
 import com.vivenotes.data.sync.CloudArchiveResult
 import com.vivenotes.ui.account.AccountScreen
+import com.vivenotes.ui.spelling.PersonalDictionaryScreen
 import com.vivenotes.ui.account.AccountDeletionUiState
 import com.vivenotes.ui.account.PasswordResetUiState
 import com.vivenotes.ui.account.openStripePage
@@ -204,6 +205,9 @@ private enum class AppDestination {
 
     /** The closed-notebook shelf. */
     ClosedNotebooks,
+
+    /** The words added to the handwriting spelling dictionary. */
+    PersonalDictionary,
 }
 
 /**
@@ -255,6 +259,7 @@ fun NotesApp(
     }
     val accountOpen = backStack.lastOrNull() == AppDestination.Account
     val closedNotebooksOpen = backStack.lastOrNull() == AppDestination.ClosedNotebooks
+    val personalDictionaryOpen = backStack.lastOrNull() == AppDestination.PersonalDictionary
     val spatialMotion = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effectsMotion = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
@@ -351,6 +356,11 @@ fun NotesApp(
             backStack.removeAt(backStack.lastIndex)
         }
     }
+    val closePersonalDictionary = {
+        if (backStack.lastOrNull() == AppDestination.PersonalDictionary) {
+            backStack.removeAt(backStack.lastIndex)
+        }
+    }
 
     // Held beside the connect scope, one level above the destination, for the same reason it is:
     // moving a notebook to the cloud is a sync run, an eviction and a second sync run, and a Back
@@ -385,7 +395,7 @@ fun NotesApp(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (accountOpen || closedNotebooksOpen) {
+                    if (accountOpen || closedNotebooksOpen || personalDictionaryOpen) {
                         Modifier.semantics { hideFromAccessibility() }
                     } else {
                         Modifier
@@ -422,6 +432,11 @@ fun NotesApp(
                     onOpenClosedNotebooks = {
                         if (backStack.lastOrNull() != AppDestination.ClosedNotebooks) {
                             backStack.add(AppDestination.ClosedNotebooks)
+                        }
+                    },
+                    onOpenPersonalDictionary = {
+                        if (backStack.lastOrNull() != AppDestination.PersonalDictionary) {
+                            backStack.add(AppDestination.PersonalDictionary)
                         }
                     },
                     // The stored registration, not the in-flight attempt: the ribbon reports what
@@ -461,6 +476,27 @@ fun NotesApp(
                 accountConnected = storedAccount != null,
                 busyNotebookId = cloudBusyNotebookId,
                 message = cloudMessage,
+            )
+        }
+
+        AnimatedVisibility(
+            visible = personalDictionaryOpen,
+            enter = slideInHorizontally(
+                animationSpec = spatialMotion,
+                initialOffsetX = { it },
+            ) + fadeIn(animationSpec = effectsMotion),
+            exit = slideOutHorizontally(
+                animationSpec = spatialMotion,
+                targetOffsetX = { it },
+            ) + fadeOut(animationSpec = effectsMotion),
+        ) {
+            // Collected only while the screen is up, so the list is read when it is wanted.
+            val personalWords by viewModel.personalWords.collectAsStateWithLifecycle()
+            PersonalDictionaryScreen(
+                words = personalWords,
+                onBack = closePersonalDictionary,
+                onRemove = { viewModel.removePersonalWords(listOf(it)) },
+                onRestore = { viewModel.addPersonalWords(listOf(it)) },
             )
         }
 
@@ -787,6 +823,7 @@ private fun NotesWorkspace(
     onNotebookClosed: () -> Unit,
     onOpenAccount: () -> Unit,
     onOpenClosedNotebooks: () -> Unit,
+    onOpenPersonalDictionary: () -> Unit,
     accountConnected: Boolean,
     serverUnreachable: Boolean,
 ) {
@@ -1187,8 +1224,11 @@ private fun NotesWorkspace(
         )
     }
 
-    val aiActions = remember {
-        AiActions(openIntegrated = { openPane = ToolPane.AiModels })
+    val aiActions = remember(onOpenPersonalDictionary) {
+        AiActions(
+            openIntegrated = { openPane = ToolPane.AiModels },
+            openDictionary = onOpenPersonalDictionary,
+        )
     }
     val exportFileName = viewModel.selectedNotebookName()
         ?.viveFileName(fallback = stringResource(R.string.workspace_export_file_fallback))

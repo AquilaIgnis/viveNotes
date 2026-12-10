@@ -30,6 +30,9 @@ internal class PersonalDictionary(private val file: File, onUnreadable: (Excepti
     }
         private set
 
+    /** Every word, lowercase, in ascending order. */
+    fun words(): List<String> = buildList { graph.forEachWord { word, _ -> add(word) } }
+
     /**
      * Adds those of [words] spelled the way the checker reads words, with letters and apostrophes,
      * and saves the list. They are accepted from the moment this returns, even when saving throws.
@@ -42,10 +45,30 @@ internal class PersonalDictionary(private val file: File, onUnreadable: (Excepti
         val current = graph
         val added = words.mapNotNull(::normalized).filterNot { current.contains(it) }
         if (added.isEmpty()) return false
-        val all = sortedSetOf<String>()
-        current.forEachWord { word, _ -> all += word }
-        all += added
-        val bytes = WordGraph.compile(all.map { it to 0 })
+        save(sortedSetOf<String>().apply { addAll(this@PersonalDictionary.words()); addAll(added) })
+        return true
+    }
+
+    /**
+     * Takes [words] out of the list and saves it. They are flagged again from the moment this
+     * returns, even when saving throws.
+     *
+     * @return whether any of them was in the list.
+     */
+    @Synchronized
+    @Throws(IOException::class)
+    fun remove(words: Collection<String>): Boolean {
+        val removed = words.mapNotNullTo(HashSet(), ::normalized)
+        val all = this.words()
+        val kept = all.filterNot { it in removed }
+        if (kept.size == all.size) return false
+        save(kept)
+        return true
+    }
+
+    /** [sorted] must be in ascending order without repeats, as [WordGraph.compile] reads it. */
+    private fun save(sorted: Collection<String>) {
+        val bytes = WordGraph.compile(sorted.map { it to 0 })
         graph = WordGraph(ByteBuffer.wrap(bytes))
         file.parentFile?.mkdirs()
         val pending = File(file.path + ".new")
@@ -54,7 +77,6 @@ internal class PersonalDictionary(private val file: File, onUnreadable: (Excepti
             out.fd.sync()
         }
         Files.move(pending.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        return true
     }
 
     private companion object {

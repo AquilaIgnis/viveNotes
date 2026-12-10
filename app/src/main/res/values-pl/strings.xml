@@ -629,6 +629,7 @@
     <string name="file_delete_notebook">Usuń notes</string>
 
     <string name="settings_integrated_ai">Zintegrowana</string>
+    <string name="settings_dictionary">Słownik</string>
     <string name="settings_hardware">Sprzęt</string>
     <string name="settings_link_previews">Podgląd linków</string>
     <string name="settings_about">O programie</string>
@@ -938,4 +939,23 @@
     <string name="spelling_ignore">Zignoruj</string>
     <string name="spelling_add">Dodaj do słownika</string>
     <string name="spelling_dismiss_guide">Zamknij podpowiedź pisowni</string>
+    <string name="spelling_dictionary">Słownik osobisty</string>
+    <string name="spelling_dictionary_search">Szukaj słów</string>
+    <string name="spelling_dictionary_clear_search">Wyczyść wyszukiwanie</string>
+    <string name="spelling_dictionary_empty">Brak słów. Dotknij podkreślonego słowa i wybierz Dodaj do słownika, aby je tu zachować.</string>
+    <string name="spelling_dictionary_no_match">Żadne słowo nie pasuje do „%1$s”</string>
+    <string name="spelling_dictionary_remove">Usuń %1$s ze słownika</string>
+    <string name="spelling_dictionary_removed">Usunięto „%1$s”</string>
+    <plurals name="spelling_dictionary_count">
+        <item quantity="one">%d słowo</item>
+        <item quantity="few">%d słowa</item>
+        <item quantity="many">%d słów</item>
+        <item quantity="other">%d słowa</item>
+    </plurals>
+    <plurals name="spelling_dictionary_matches">
+        <item quantity="one">%d wynik</item>
+        <item quantity="few">%d wyniki</item>
+        <item quantity="many">%d wyników</item>
+        <item quantity="other">%d wyniku</item>
+    </plurals>
 </resources>

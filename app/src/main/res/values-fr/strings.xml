@@ -608,6 +608,7 @@
     <string name="file_delete_notebook">Supprimer le carnet</string>
 
     <string name="settings_integrated_ai">Intégrée</string>
+    <string name="settings_dictionary">Dictionnaire</string>
     <string name="settings_hardware">Matériel</string>
     <string name="settings_link_previews">Aperçus des liens</string>
     <string name="settings_about">À propos</string>
@@ -904,4 +905,21 @@
     <string name="spelling_ignore">Ignorer</string>
     <string name="spelling_add">Ajouter au dictionnaire</string>
     <string name="spelling_dismiss_guide">Fermer l’aide orthographique</string>
+    <string name="spelling_dictionary">Dictionnaire personnel</string>
+    <string name="spelling_dictionary_search">Rechercher des mots</string>
+    <string name="spelling_dictionary_clear_search">Effacer la recherche</string>
+    <string name="spelling_dictionary_empty">Aucun mot pour l’instant. Appuyez sur un mot souligné et choisissez Ajouter au dictionnaire pour le conserver ici.</string>
+    <string name="spelling_dictionary_no_match">Aucun mot ne correspond à « %1$s »</string>
+    <string name="spelling_dictionary_remove">Retirer %1$s du dictionnaire</string>
+    <string name="spelling_dictionary_removed">Mot retiré : %1$s</string>
+    <plurals name="spelling_dictionary_count">
+        <item quantity="one">%d mot</item>
+        <item quantity="many">%d de mots</item>
+        <item quantity="other">%d mots</item>
+    </plurals>
+    <plurals name="spelling_dictionary_matches">
+        <item quantity="one">%d résultat</item>
+        <item quantity="many">%d de résultats</item>
+        <item quantity="other">%d résultats</item>
+    </plurals>
 </resources>

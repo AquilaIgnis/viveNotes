@@ -626,6 +626,7 @@
 
     <!-- Settings tab. -->
     <string name="settings_integrated_ai">Integrada</string>
+    <string name="settings_dictionary">Diccionario</string>
     <string name="settings_hardware">Hardware</string>
     <string name="settings_link_previews">Vista previa de enlaces</string>
     <string name="settings_about">Acerca de</string>
@@ -932,4 +933,21 @@
     <string name="spelling_ignore">Ignorar</string>
     <string name="spelling_add">Añadir al diccionario</string>
     <string name="spelling_dismiss_guide">Cerrar la ayuda de ortografía</string>
+    <string name="spelling_dictionary">Diccionario personal</string>
+    <string name="spelling_dictionary_search">Buscar palabras</string>
+    <string name="spelling_dictionary_clear_search">Borrar búsqueda</string>
+    <string name="spelling_dictionary_empty">Aún no hay palabras. Toca una palabra subrayada y elige Añadir al diccionario para guardarla aquí.</string>
+    <string name="spelling_dictionary_no_match">Ninguna palabra coincide con «%1$s»</string>
+    <string name="spelling_dictionary_remove">Quitar %1$s del diccionario</string>
+    <string name="spelling_dictionary_removed">Se quitó «%1$s»</string>
+    <plurals name="spelling_dictionary_count">
+        <item quantity="one">%d palabra</item>
+        <item quantity="many">%d de palabras</item>
+        <item quantity="other">%d palabras</item>
+    </plurals>
+    <plurals name="spelling_dictionary_matches">
+        <item quantity="one">%d coincidencia</item>
+        <item quantity="many">%d de coincidencias</item>
+        <item quantity="other">%d coincidencias</item>
+    </plurals>
 </resources>

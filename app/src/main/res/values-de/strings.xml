@@ -608,6 +608,7 @@
     <string name="file_delete_notebook">Notizbuch löschen</string>
 
     <string name="settings_integrated_ai">Integriert</string>
+    <string name="settings_dictionary">Wörterbuch</string>
     <string name="settings_hardware">Hardware</string>
     <string name="settings_link_previews">Link-Vorschauen</string>
     <string name="settings_about">Über</string>
@@ -903,4 +904,19 @@
     <string name="spelling_ignore">Ignorieren</string>
     <string name="spelling_add">Zum Wörterbuch hinzufügen</string>
     <string name="spelling_dismiss_guide">Rechtschreibhilfe schließen</string>
+    <string name="spelling_dictionary">Persönliches Wörterbuch</string>
+    <string name="spelling_dictionary_search">Wörter suchen</string>
+    <string name="spelling_dictionary_clear_search">Suche löschen</string>
+    <string name="spelling_dictionary_empty">Noch keine Wörter. Tippe auf ein unterstrichenes Wort und wähle „Zum Wörterbuch hinzufügen“, um es hier zu behalten.</string>
+    <string name="spelling_dictionary_no_match">Keine Wörter passen zu „%1$s“</string>
+    <string name="spelling_dictionary_remove">%1$s aus dem Wörterbuch entfernen</string>
+    <string name="spelling_dictionary_removed">„%1$s“ entfernt</string>
+    <plurals name="spelling_dictionary_count">
+        <item quantity="one">%d Wort</item>
+        <item quantity="other">%d Wörter</item>
+    </plurals>
+    <plurals name="spelling_dictionary_matches">
+        <item quantity="one">%d Treffer</item>
+        <item quantity="other">%d Treffer</item>
+    </plurals>
 </resources>
