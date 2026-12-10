@@ -35,14 +35,19 @@ import kotlin.math.roundToInt
 
 internal data class SpellingGuide(val word: InkWord, val suggestion: String)
 
+/**
+ * The word under a tap. A word reaches from its top down to its underline, so a descender hanging
+ * into the line below does not take that line's taps. Where closely spaced words still overlap, the
+ * one whose middle is nearer wins.
+ */
 internal fun List<SpellingIssue>.at(point: InkPoint, slop: Float): SpellingIssue? =
     filter { issue ->
         val w = issue.word
-        point.x in w.left - slop..w.right + slop && point.y in w.top - slop..w.bottom + slop
-    }.minByOrNull { issue ->
+        point.x in w.left - slop..w.right + slop && point.y in w.top - slop..issue.underline + slop
+    }.minWithOrNull(compareBy<SpellingIssue> { issue ->
         val w = issue.word
-        abs(point.x - point.x.coerceIn(w.left, w.right)) + abs(point.y - point.y.coerceIn(w.top, w.bottom))
-    }
+        abs(point.x - point.x.coerceIn(w.left, w.right)) + abs(point.y - point.y.coerceIn(w.top, issue.underline))
+    }.thenBy { issue -> abs(point.y - (issue.word.top + issue.underline) / 2) })
 
 @Composable
 internal fun InkSpellingOverlay(
@@ -68,7 +73,7 @@ internal fun InkSpellingOverlay(
                     onClick { onSelect(issue); true }
                 }
                 Box(Modifier
-                    .overPageRect(w.left, w.top, w.right, w.bottom + 5f / zoom, density)
+                    .overPageRect(w.left, w.top, w.right, issue.underline + 5f / zoom, density)
                     .then(action)
                     .semantics { contentDescription = label }
                     .drawBehind {

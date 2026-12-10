@@ -25,6 +25,32 @@ internal class EnglishSpellingDictionary(reader: BufferedReader) {
         return word.drop(1) == lower.drop(1) && containsExact(lower)
     }
 
+    /**
+     * Whether a listed word has [text]'s characters everywhere except at the [uncertain] offsets,
+     * where any character fits. Case is ignored: this asks whether a misreading could hide a word.
+     */
+    fun fits(text: String, uncertain: Set<Int>): Boolean {
+        val word = text.replace('’', '\'').lowercase()
+        fun search(start: Int, end: Int, depth: Int): Boolean {
+            var group = start
+            if (entries[group].word.length == depth) {
+                if (depth == word.length) return true
+                group++
+            }
+            if (depth == word.length) return false
+            while (group < end) {
+                val letter = entries[group].word[depth]
+                val after = endOfLetterGroup(group, end, depth, letter)
+                if ((depth in uncertain || letter.lowercaseChar() == word[depth]) && search(group, after, depth + 1)) {
+                    return true
+                }
+                group = after
+            }
+            return false
+        }
+        return entries.isNotEmpty() && word.isNotEmpty() && search(0, entries.size, 0)
+    }
+
     fun suggestions(text: String): List<String> {
         if (text.length !in 1..32 || knows(text)) return emptyList()
         val word = text.replace('’', '\'').lowercase()

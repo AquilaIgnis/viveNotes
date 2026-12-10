@@ -155,6 +155,18 @@ class InkSpellingOverlayTest {
         assertEquals(initial, guideClose.getUnclippedBoundsInRoot())
     }
 
+    @Test fun aTapUnderADescenderOpensTheWordOnTheLineBelow() {
+        // Closely spaced lines: the upper word's descender reaches to 140, so its underline sits under
+        // its baseline at 122, and the next line's word starts at 128.
+        val upper = SpellingIssue("page", InkWord("recieve", 50f, 100f, 150f, 140f, listOf("ink"), false), underline = 122f)
+        val lower = SpellingIssue("page", InkWord("wierd", 50f, 128f, 150f, 160f, listOf("next"), true))
+        issues = listOf(upper, lower)
+        openEditor()
+        compose.onNodeWithTag(INK_OVERLAY_TAG).performTouchInput { click(Offset(100.dp.toPx(), 135.dp.toPx())) }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("weird").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("receive").assertDoesNotExist()
+    }
+
     @Test fun ignoreAndAddRemainIndependentOfTheGuide() {
         openEditor()
         for (action in listOf(R.string.spelling_ignore, R.string.spelling_add)) {

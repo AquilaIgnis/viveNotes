@@ -1,0 +1,173 @@
+== line-1.1 (271,342,434,381) stroke groups [(271, 434)]
+  reading 0 confidence 0.904 'Polinomial'
+    'Polinomial'     mean 0.904 x 268..437  P70 o98 l81 i98 n88 o89 m96 i87 a95 l99
+== line-2.1 (168,446,559,502) stroke groups [(168, 221), (287, 304), (334, 347), (380, 478), (506, 559)]
+  reading 0 confidence 0.926 'This is a speling lest'
+    'This'           mean 0.942 x 164..245  T77 h99 i99 s99
+    'is'             mean 0.998 x 258..317  i99 s99
+    'a'              mean 0.998 x 319..355  a99
+    'speling'        mean 0.986 x 363..492  s92 p99 e99 l98 i99 n99 g99
+    'lest'           mean 0.799 x 495..564  l24 e98 s98 t98
+== line-3.1 (168,510,529,556) stroke groups [(168, 259), (304, 432), (456, 529)]
+  reading 0 confidence 0.976 'another polinomial sircle'
+    'another'        mean 0.979 x 165..272  a99 n99 o99 t98 h99 e95 r93
+    'polinomial'     mean 0.979 x 287..447  p99 o99 l85 i98 n99 o99 m99 i97 a99 l99
+    'sircle'         mean 0.966 x 453..533  s93 i99 r97 c97 l93 e98
+== line-3.2 (586,510,774,542) stroke groups [(586, 672), (707, 774)]
+  reading 0 confidence 0.890 "does't mean"
+    "does't"         mean 0.921 x 583..676  d94 o98 e93 s97 '79 t88
+    'mean'           mean 0.912 x 696..777  m96 e89 a82 n96
+== line-4.1 (174,574,627,626) stroke groups [(174, 235), (273, 380), (425, 566), (601, 627)]
+  reading 0 confidence 0.886 'same frosted bacground as'
+    'same'           mean 0.799 x 170..251  s63 a99 m99 e56
+    'frosted'        mean 0.910 x 263..400  f78 r98 o99 s96 t65 e99 d99
+    'bacground'      mean 0.924 x 407..584  b94 a98 c97 g68 r98 o99 u77 n99 d97
+    'as'             mean 0.878 x 591..631  a96 s79
+== line-4.2 (669,575,913,625) stroke groups [(669, 715), (766, 913)]
+  reading 0 confidence 0.972 'the sugestions'
+    'the'            mean 0.937 x 665..726  t81 h99 e99
+    'sugestions'     mean 0.988 x 747..916  s98 u99 g95 e99 s99 t99 i99 o96 n99 s98
+== line-5.1 (796,603,1082,643) stroke groups [(796, 864), (910, 947), (991, 1048), (1076, 1082)]
+  reading 0 confidence 0.906 'menu are blve.'
+    'menu'           mean 0.867 x 793..877  m99 e99 n99 u48
+    'are'            mean 0.962 x 890..958  a98 r92 e97
+    'blve.'          mean 0.919 x 975..1085  b98 l93 v76 e97 .92
+== line-6.1 (181,767,674,820) stroke groups [(181, 227), (285, 361), (409, 497), (530, 674)]
+  reading 0 confidence 0.969 'The whole earth, perpetualy'
+    'The'            mean 0.999 x 177..242  T99 h99 e99
+    'whole'          mean 0.984 x 265..375  w99 h98 o98 l95 e99
+    'earth,'         mean 0.995 x 388..513  e99 a99 r99 t99 h99 ,98
+    'perpetualy'     mean 0.980 x 520..678  p99 e99 r99 p98 e98 t98 u86 a99 l99 y99
+== line-6.2 (715,769,986,811) stroke groups [(715, 800), (852, 872), (906, 986)]
+  reading 0 confidence 0.986 'steeped in blood,'
+    'steeped'        mean 0.987 x 711..816  s99 t92 e99 e98 p99 e99 d99
+    'in'             mean 0.997 x 830..885  i99 n99
+    'blood,'         mean 0.983 x 894..989  b98 l98 o99 o99 d96 ,97
+== line-7.1 (190,809,495,845) stroke groups [(190, 204), (227, 309), (339, 382), (415, 426), (444, 495)]
+  reading 0 confidence 0.930 'is nothing but a vast'
+    'is'             mean 0.996 x 187..214  i99 s99
+    'nothing'        mean 0.997 x 219..317  n99 o99 t99 h99 i99 n99 g99
+    'but'            mean 0.924 x 329..391  b89 u88 t99
+    'a'              mean 0.997 x 400..430  a99
+    'vast'           mean 0.993 x 438..498  v99 a99 s99 t98
+== line-7.2 (537,797,1055,851) stroke groups [(537, 627), (654, 662), (714, 760), (790, 822), (854, 909), (937, 955), (983, 1055)]
+  reading 0 confidence 0.901 'al thar, veon all that is living'
+    'al'             mean 0.868 x 533..570  a99 l74
+    'thar,'          mean 0.961 x 570..679  t99 h99 a97 r86 ,96
+    'veon'           mean 0.808 x 692..779  v91 e34 o98 n97
+    'all'            mean 0.979 x 781..843  a97 l99 l96
+    'that'           mean 0.997 x 845..927  t99 h99 a99 t99
+    'is'             mean 0.950 x 928..970  i91 s98
+    'living'         mean 0.849 x 971..1059  l70 i94 v89 i96 n58 g99
+== line-8.1 (188,837,597,880) stroke groups [(188, 245), (287, 314), (347, 463), (507, 597)]
+  reading 0 confidence 0.842 'must be sacrifised without'
+    'must'           mean 0.989 x 185..256  m99 u97 s99 t99
+    'be'             mean 0.989 x 275..324  b99 e98
+    'sacrifised'     mean 0.784 x 334..481  s99 a94 c96 r34 i86 f47 i35 s97 e97 d94
+    'without'        mean 0.874 x 491..600  w96 i95 t91 h94 o46 u94 t93
+  reading 1 confidence 0.878 'must be sactifised without'
+    'must'           mean 0.986 x 185..256  m99 u96 s98 t99
+    'be'             mean 0.985 x 275..324  b98 e98
+    'sactifised'     mean 0.857 x 334..485  s99 a95 c92 t60 i91 f76 i52 s98 e97 d94
+    'without'        mean 0.874 x 491..600  w94 i93 t93 h93 o52 u90 t94
+== line-8.2 (614,834,954,874) stroke groups [(614, 657), (702, 792), (834, 926), (949, 954)]
+  reading 0 confidence 0.918 'end, without mesure,'
+    'end,'           mean 0.966 x 610..673  e99 n98 d98 ,90
+    'without'        mean 0.944 x 686..803  w98 i98 t98 h98 o95 u96 t73
+    'mesure,'        mean 0.875 x 820..957  m99 e97 s93 u89 r95 e74 ,63
+== line-9.1 (193,867,547,908) stroke groups [(193, 284), (317, 384), (410, 469), (508, 547)]
+  reading 0 confidence 0.928 'without pause, ontil the'
+    'without'        mean 0.916 x 190..295  w99 i52 t98 h96 o98 u97 t98
+    'pause,'         mean 0.958 x 301..397  p99 a88 u97 s98 e99 ,90
+    'ontil'          mean 0.888 x 398..483  o51 n99 t99 i98 l96
+    'the'            mean 0.915 x 496..550  t75 h99 e99
+== line-9.2 (575,863,1059,914) stroke groups [(575, 716), (747, 775), (795, 900), (914, 976), (1011, 1059)]
+  reading 0 confidence 0.842 'consumation of things,until cil'
+    'consumation'    mean 0.945 x 571..736  c92 o98 n98 s98 u89 m95 a99 t99 i73 o97 n97
+    'of'             mean 0.984 x 738..786  o98 f98
+    'things,until'   mean 0.777 x 787..997  t80 h94 i75 n88 g85 s90 ,57 u81 n88 t72 i59 l58
+    'cil'            mean 0.579 x 999..1063  c45 i83 l44
+  reading 1 confidence 0.875 'consumation of things,until cuil'
+    'consumation'    mean 0.956 x 571..736  c96 o99 n98 s98 u91 m96 a99 t99 i75 o98 n97
+    'of'             mean 0.974 x 738..787  o99 f95
+    'things,until'   mean 0.835 x 788..997  t90 h96 i63 n89 g89 s93 ,60 u77 n95 t95 i75 l74
+    'cuil'           mean 0.693 x 999..1063  c71 u40 i90 l75
+== line-10.1 (194,900,530,936) stroke groups [(194, 208), (245, 334), (350, 358), (388, 448), (493, 530)]
+  reading 0 confidence 0.893 'is extinct, until the'
+    'is'             mean 0.981 x 191..223  i98 s97
+    'extinct,'       mean 0.871 x 231..369  e99 x50 t90 i78 n95 c96 t95 ,89
+    'until'          mean 0.875 x 377..461  u92 n94 t71 i83 l95
+    'the'            mean 0.934 x 477..533  t87 h98 e94
+== line-10.2 (569,900,854,944) stroke groups [(569, 638), (681, 707), (746, 786), (804, 832), (851, 854)]
+  reading 0 confidence 0.979 'death of dea th.'
+    'death'          mean 0.994 x 566..650  d98 e99 a99 t99 h99
+    'of'             mean 0.995 x 669..718  o99 f99
+    'dea'            mean 0.992 x 732..798  d99 e99 a98
+    'th.'            mean 0.955 x 799..858  t94 h95 .96
+Words kept (* flagged):
+  * Polinomial   alternatives []
+    This         alternatives []
+    is           alternatives []
+  * speling      alternatives ['spelinglest']
+    another      alternatives []
+  * polinomial   alternatives []
+  * sircle       alternatives []
+  * does't       alternatives []
+    mean         alternatives []
+    frosted      alternatives []
+  * bacground    alternatives []
+    the          alternatives []
+  * sugestions   alternatives []
+    are          alternatives []
+    blve         alternatives []
+    The          alternatives []
+    whole        alternatives []
+    earth        alternatives []
+  * perpetualy   alternatives []
+    steeped      alternatives []
+    in           alternatives []
+    blood        alternatives []
+    is           alternatives []
+    nothing      alternatives []
+    but          alternatives []
+    vast         alternatives []
+  * althar       alternatives ['al thar']
+    all          alternatives []
+    that         alternatives []
+    is           alternatives []
+    must         alternatives []
+    be           alternatives []
+    end          alternatives []
+    without      alternatives []
+  * mesure       alternatives []
+    without      alternatives []
+    pause        alternatives []
+    the          alternatives []
+  * consumation  alternatives []
+    of           alternatives ['ofthings']
+    is           alternatives []
+    the          alternatives []
+    death        alternatives []
+    of           alternatives []
+    dea          alternatives ['death']
+    th           alternatives ['death']
+Marks shown:
+  Polinomial   bottom 381 underline 381 suggestions ['Polynomial', 'Polynomials']
+  speling      bottom 502 underline 502 suggestions ['spelling', 'spewing', 'spieling']
+  polinomial   bottom 556 underline 556 suggestions ['polynomial', 'polynomials']
+  sircle       bottom 541 underline 541 suggestions ['circle', 'simple', 'since']
+  does't       bottom 542 underline 542 suggestions ["doesn't", "doe's", 'does']
+  bacground    bottom 626 underline 626 suggestions ['background', 'backgrounds', 'aground']
+  sugestions   bottom 625 underline 606 suggestions ['suggestions', 'questions', 'suggestion']
+  perpetualy   bottom 820 underline 802 suggestions ['perpetual', 'perpetually', 'perpetuals']
+  althar       bottom 831 underline 831 suggestions ['altar', 'alter', 'author']
+  mesure       bottom 863 underline 863 suggestions ['measure', 'assure', 'desire']
+  consumation  bottom 896 underline 896 suggestions ['consumption', 'consummation', 'consolation']
+Line splitting with the ink below y=700 squeezed vertically:
+  line spacing x1.00: 10 lines
+  line spacing x0.90: 10 lines
+  line spacing x0.80: 10 lines
+  line spacing x0.70: 10 lines
+  line spacing x0.65: 10 lines
+  line spacing x0.60: 9 lines
+  line spacing x0.50: 7 lines

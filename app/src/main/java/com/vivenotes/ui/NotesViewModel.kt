@@ -1896,23 +1896,29 @@ class NotesViewModel(
         page?.pageId?.takeIf { enabled }
     }.distinctUntilChanged().map { id -> id?.let { spelling?.Page(it) } }
 
+    /** Flagged words, and every stroke the reading they came from covered. */
+    private data class FlaggedInk(val issues: List<SpellingIssue>, val read: Set<String>)
+
     private val flaggedInk = combine(checkedInk, spellingPage, spelling?.revision ?: MutableStateFlow(0L)) {
         reading, cache, _ -> reading to cache
     }.mapLatest { (reading, cache) ->
-        if (cache == null || reading == null || cache.pageId != reading.page.pageId) emptyList()
+        if (cache == null || reading == null || cache.pageId != reading.page.pageId) FlaggedInk(emptyList(), emptySet())
         else withContext(inkDispatcher) {
-            cache.misspellings(reading.regions.orEmpty().flatMap { it.words })
-                .map { SpellingIssue(cache.pageId, it) }
+            val regions = reading.regions.orEmpty()
+            FlaggedInk(
+                cache.misspellings(regions.flatMap { it.words }).map { SpellingIssue(cache.pageId, it) },
+                regions.flatMapTo(HashSet()) { it.strokeIds },
+            )
         }
     }
 
     val spellingIssues: StateFlow<List<SpellingIssue>> = combine(
         flaggedInk, inkReadyPageId, spellingEnabled,
     ) { flagged, ready, enabled ->
-        flagged.takeIf { enabled && ready != null && it.firstOrNull()?.pageId == ready }.orEmpty()
+        flagged.takeIf { enabled && ready != null && it.issues.firstOrNull()?.pageId == ready }
     }.flatMapLatest { flagged ->
-        if (flagged.isEmpty()) return@flatMapLatest flowOf(emptyList())
-        val marks = withContext(inkDispatcher) { LiveSpellingMarks(flagged, strokes.value) }
+        if (flagged == null) return@flatMapLatest flowOf(emptyList())
+        val marks = withContext(inkDispatcher) { LiveSpellingMarks(flagged.issues, strokes.value, flagged.read) }
         strokes.mapLatest { live -> withContext(inkDispatcher) { marks.visible(live) } }
     }.stateIn(viewModelScope, editorInkSharing, emptyList())
 

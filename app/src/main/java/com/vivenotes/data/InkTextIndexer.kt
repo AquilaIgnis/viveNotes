@@ -259,7 +259,8 @@ class InkTextIndexer(
     private data class Outcome(val row: InkTextEntity, val generation: Long)
 
     companion object {
-        const val ENGINE = "ppocrv5-en-ink/2"
+        // /3: words are matched to their strokes one by one and carry alternative readings.
+        const val ENGINE = "ppocrv5-en-ink/3"
         const val ENABLED_KEY = "inkTextEnabled"
 
         /**
