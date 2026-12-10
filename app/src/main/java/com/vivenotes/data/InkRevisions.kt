@@ -15,10 +15,9 @@ import java.util.zip.GZIPOutputStream
 /**
  * The active ink state at one point in time.
  *
- * Stroke geometry and erase/move operations are immutable rows which this database never hard
- * deletes, so duplicating their point blobs into every revision would be enormous and unnecessary.
- * A snapshot is a compact state vector over those durable rows. Colour and grouping are included
- * because those are the only stroke fields edited in place.
+ * Snapshots refer to immutable stroke geometry and erase/move operations by id. When deletion
+ * retention purges one of those rows, its reference remains in history and restore skips it.
+ * Each snapshot also stores the colour and grouping that were in effect at the time.
  */
 internal data class InkSnapshot(
     val strokes: List<StrokeState>,

@@ -610,6 +610,14 @@ class NotebookTransferManagerTest {
         db.inkMoveDao().insert(move)
         db.inkMoveDao().insertTargets(listOf(InkMoveTargetEntity(move.id, stroke.id)))
 
+        // Save a revision while the stroke and both operations are still on the page.
+        now += NotesRepository.REVISION_CHECKPOINT_INTERVAL_MS
+        repository.saveDoc(pageId, PageDoc(outlines = listOf(Outline.Text(
+            id = "text", blocks = listOf(Block.of("after the checkpoint")),
+        ))))
+        val revision = db.pageRevisionDao().byPageIds(listOf(pageId)).single {
+            InkRevisionPayload.unpack(it).strokes.any { state -> state.id == stroke.id }
+        }
         db.inkStrokeDao().softDelete(listOf(stroke.id), now)
         now += NotesRepository.DELETION_RETENTION_MILLIS
         assertEquals(1, repository.purgeExpiredDeletions(now).inkStrokes)
@@ -631,6 +639,9 @@ class NotebookTransferManagerTest {
 
             destinationTransfers.importNotebook(ByteArrayInputStream(bundle))
 
+            assertEquals(revision, destinationDb.pageRevisionDao().byId(pageId, revision.id))
+            val destination = NotesRepository(destinationDb, clock = { now })
+            assertTrue(destination.restoreRevision(pageId, revision.id) is PageRevisionLoad.Loaded)
             assertTrue(destinationDb.inkStrokeDao().byIds(listOf(stroke.id)).isEmpty())
             assertEquals(
                 listOf(InkEraseTargetEntity(erase.id, stroke.id)),

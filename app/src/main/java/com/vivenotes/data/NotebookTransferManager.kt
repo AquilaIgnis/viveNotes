@@ -762,10 +762,15 @@ class NotebookTransferManager(
                     .getOrElse { fail("A saved page version is damaged.", it) }
                 val snapshot = runCatching { InkRevisionPayload.unpack(row) }
                     .getOrElse { fail("A saved ink version is damaged.", it) }
-                if (snapshot.strokes.any { strokesById[it.id]?.pageId != row.pageId } ||
-                    snapshot.eraseIds.any { erasesById[it]?.pageId != row.pageId } ||
-                    snapshot.moveIds.any { movesById[it]?.pageId != row.pageId }
-                ) fail("A saved version references data outside its page.")
+                // History can outlive purged ink. Restoring a revision only updates rows
+                // still present on its page, so retain its original references and checksum.
+                fun validateInkReference(id: String, owner: String?) {
+                    if (!validId(id)) fail("A saved version contains an invalid ink id.")
+                    if (owner != null && owner != row.pageId) fail("A saved version references data outside its page.")
+                }
+                snapshot.strokes.forEach { validateInkReference(it.id, strokesById[it.id]?.pageId) }
+                snapshot.eraseIds.forEach { validateInkReference(it, erasesById[it]?.pageId) }
+                snapshot.moveIds.forEach { validateInkReference(it, movesById[it]?.pageId) }
                 row.id to ValidatedRevision(row, doc.imageIds(), snapshot)
             }
 
