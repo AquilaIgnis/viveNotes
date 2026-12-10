@@ -3,12 +3,14 @@ Source: SCOWL 2020.12.07, https://wordlist.aspell.net/other/
 Archive: scowl_2020.12.07.orig.tar.gz
 SHA-256: 5587667caa20c4891390c2d42dbb4d5c4c3f41bee77af1457ece3ba23fb859cc
 
-en_US.txt contains the output of SCOWL's mk-list --accents=strip en_US at
-levels 10, 20, 35, 40, 50, 55 and 60. Keep words matching [A-Za-z]+('[A-Za-z]+)*
-and write each distinct spelling followed by a space and its lowest level,
-sorted in ASCII order by word. Use level 0 for words in misc/offensive.1,
-misc/offensive.2 or misc/profane.1 (case-insensitive), so they are accepted
-but never suggested. Those exclusions follow SCOWL's US Hunspell generator.
+en_US.dawg is en_US.txt (app/src/spelling in the ViveNotes source) compiled
+into a word graph that holds the same words and levels. en_US.txt contains the
+output of SCOWL's mk-list --accents=strip en_US at levels 10, 20, 35, 40, 50,
+55 and 60. Keep words matching [A-Za-z]+('[A-Za-z]+)* and write each distinct
+spelling followed by a space and its lowest level, sorted in ASCII order by
+word. Use level 0 for words in misc/offensive.1, misc/offensive.2 or
+misc/profane.1 (case-insensitive), so they are accepted but never suggested.
+Those exclusions follow SCOWL's US Hunspell generator.
 
 The collective work is Copyright 2000-2018 by Kevin Atkinson as well
 as any of the copyrights mentioned below:

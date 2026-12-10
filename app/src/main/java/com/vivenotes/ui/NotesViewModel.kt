@@ -1924,7 +1924,9 @@ class NotesViewModel(
 
     fun setSpellingEnabled(enabled: Boolean) { spelling?.setEnabled(enabled) }
     fun dismissSpelling(issue: SpellingIssue, all: Boolean) {
-        if (issue in spellingIssues.value) spelling?.dismiss(issue, all)
+        val spelling = spelling ?: return
+        // Adding a word rewrites the personal dictionary's file.
+        if (issue in spellingIssues.value) viewModelScope.launch(Dispatchers.IO) { spelling.dismiss(issue, all) }
     }
 
     suspend fun spellingSuggestions(issue: SpellingIssue): List<String> = withContext(inkDispatcher) {

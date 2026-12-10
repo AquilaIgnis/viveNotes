@@ -1,12 +1,18 @@
 package com.vivenotes.data
 
 import android.content.Context
+import android.content.res.AssetManager
 import android.util.Log
 import androidx.core.content.edit
 import com.vivenotes.ai.InkWord
 import com.vivenotes.ink.InkBounds
 import com.vivenotes.ink.PageStroke
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileNotFoundException
 import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -135,6 +141,27 @@ internal class LiveSpellingMarks(issues: List<SpellingIssue>, live: List<PageStr
     }
 }
 
+/** The bundled US English word graph. The build stores it uncompressed so that it can be mapped. */
+internal const val ENGLISH_WORDS_ASSET = "spelling/en_US.dawg"
+
+/**
+ * Maps a word graph asset into memory, off the Java heap. A compressed asset cannot be mapped and
+ * is read into the heap instead.
+ */
+internal fun AssetManager.wordGraph(path: String): WordGraph {
+    val buffer = try {
+        openFd(path).use { asset ->
+            FileInputStream(asset.fileDescriptor).channel.use { channel ->
+                channel.map(FileChannel.MapMode.READ_ONLY, asset.startOffset, asset.length)
+            }
+        }
+    } catch (compressed: FileNotFoundException) {
+        Log.w("HandwritingSpelling", "$path is compressed in the APK; reading it into memory", compressed)
+        ByteBuffer.wrap(open(path).use { it.readBytes() })
+    }
+    return WordGraph(buffer)
+}
+
 class HandwritingSpelling(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("handwriting_spelling", Context.MODE_PRIVATE)
@@ -144,10 +171,30 @@ class HandwritingSpelling(context: Context) {
     val revision = _revision.asStateFlow()
     private val dictionary by lazy {
         try {
-            app.assets.open("spelling/en_US.txt").bufferedReader().use(::EnglishSpellingDictionary)
+            EnglishSpellingDictionary(app.assets.wordGraph(ENGLISH_WORDS_ASSET))
         } catch (error: IOException) {
-            Log.w("HandwritingSpelling", "Could not read the US English dictionary", error)
+            Log.w(TAG, "Could not read the US English dictionary", error)
             null
+        } catch (error: IllegalArgumentException) {
+            Log.w(TAG, "Could not read the US English dictionary", error)
+            null
+        }
+    }
+    private val personal by lazy {
+        PersonalDictionary(File(app.filesDir, PERSONAL_WORDS)) { error ->
+            Log.w(TAG, "Could not read the personal dictionary", error)
+        }.also(::adoptPreferenceWords)
+    }
+
+    /** Words added before the personal dictionary had a file were preference keys. */
+    private fun adoptPreferenceWords(dictionary: PersonalDictionary) {
+        val keys = prefs.all.keys.filter { it.startsWith(PREFERENCE_WORD) }
+        if (keys.isEmpty()) return
+        try {
+            dictionary.add(keys.map { it.removePrefix(PREFERENCE_WORD) })
+            prefs.edit(commit = true) { keys.forEach(::remove) }
+        } catch (error: IOException) {
+            Log.w(TAG, "Could not save the personal dictionary; keeping the preference keys", error)
         }
     }
 
@@ -156,34 +203,45 @@ class HandwritingSpelling(context: Context) {
         _enabled.value = value
     }
 
-    private fun dictionaryKey(word: String) = "en-US/" + word.replace('’', '\'').lowercase(Locale.US)
     private fun occurrence(pageId: String, word: InkWord) =
-        "ignore/$pageId/" + word.strokeIds.joinToString(",") + "/" + dictionaryKey(word.text)
+        "ignore/$pageId/" + word.strokeIds.joinToString(",") + "/en-US/" +
+            word.text.replace('’', '\'').lowercase(Locale.US)
 
+    /** Adding to the dictionary rewrites its file, so call this off the main thread. */
     fun dismiss(issue: SpellingIssue, all: Boolean) {
-        val key = if (all) dictionaryKey(issue.word.text) else occurrence(issue.pageId, issue.word)
-        prefs.edit { putBoolean(key, true) }
+        if (all) {
+            try {
+                personal.add(listOf(issue.word.text))
+            } catch (error: IOException) {
+                Log.w(TAG, "Could not save the personal dictionary", error)
+            }
+        } else {
+            prefs.edit { putBoolean(occurrence(issue.pageId, issue.word), true) }
+        }
         _revision.update { it + 1 }
     }
 
-    /** Owned by one editor page. Dropping it releases both positive and negative lookups. */
+    /**
+     * Checks one editor page's words. A lookup walks the compiled word graphs in about a microsecond
+     * and allocates nothing, so verdicts are not cached.
+     */
     internal inner class Page(val pageId: String) {
-        private val knownWords = android.util.LruCache<String, Boolean>(8192)
-        private val fittingWords = android.util.LruCache<String, Boolean>(1024)
-
         fun misspellings(words: List<InkWord>): List<InkWord> {
             if (words.isEmpty()) return emptyList()
-            val english = dictionary ?: return emptyList()
-            fun known(word: String): Boolean =
-                (knownWords.get(word) ?: english.knows(word).also { knownWords.put(word, it) }) ||
-                    prefs.contains(dictionaryKey(word))
-            fun fits(word: String, uncertain: Set<Int>): Boolean {
-                val key = word + uncertain.sorted()
-                return fittingWords.get(key) ?: english.fits(word, uncertain).also { fittingWords.put(key, it) }
+            val english = dictionary?.withPersonal(personal.graph) ?: return emptyList()
+            return words.filter { word ->
+                !prefs.contains(occurrence(pageId, word)) && word.misspelled(english::knows, english::fits)
             }
-            return words.filter { word -> !prefs.contains(occurrence(pageId, word)) && word.misspelled(::known, ::fits) }
         }
     }
 
-    fun suggestions(word: String): List<String> = dictionary?.suggestions(word).orEmpty()
+    fun suggestions(word: String): List<String> = dictionary?.withPersonal(personal.graph)?.suggestions(word).orEmpty()
+
+    private companion object {
+        const val TAG = "HandwritingSpelling"
+
+        /** In the app's files, which backups leave out: the list stays on this device. */
+        const val PERSONAL_WORDS = "spelling/personal-en_US.dawg"
+        const val PREFERENCE_WORD = "en-US/"
+    }
 }

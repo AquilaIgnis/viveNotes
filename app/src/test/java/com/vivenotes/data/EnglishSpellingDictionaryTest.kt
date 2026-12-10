@@ -1,11 +1,14 @@
 package com.vivenotes.data
 
 import com.vivenotes.ai.InkWord
+import java.nio.ByteBuffer
 import org.junit.Assert.*
 import org.junit.Test
 
 class EnglishSpellingDictionaryTest {
-    private val dictionary = EnglishSpellingDictionary("""
+    private fun graph(lines: String) = WordGraph(ByteBuffer.wrap(WordGraph.compile(lines.trimIndent().reader().buffered())))
+
+    private val dictionary = EnglishSpellingDictionary(graph("""
         Alice 20
         Bill 50
         bake 35
@@ -16,7 +19,7 @@ class EnglishSpellingDictionaryTest {
         could've 35
         look 0
         rook 50
-    """.trimIndent().reader().buffered())
+    """))
 
     @Test fun exactLookupRespectsProperNamesAndApostrophes() {
         for (word in listOf("Alice", "Book", "BOOK", "Could’ve", "look")) assertTrue(word, dictionary.knows(word))
@@ -62,5 +65,22 @@ class EnglishSpellingDictionaryTest {
         val lowercase = dictionary.suggestions("bll").map(String::lowercase)
         assertEquals(lowercase.distinct(), lowercase)
         assertTrue(dictionary.suggestions("x".repeat(33)).isEmpty())
+    }
+
+    @Test fun personalWordsCountInAnyCaseAndAreSuggested() {
+        val personal = dictionary.withPersonal(graph("""
+            vivenotes 0
+            zed's 0
+        """))
+        for (word in listOf("vivenotes", "ViveNotes", "VIVENOTES", "Zed’s")) {
+            assertFalse(word, dictionary.knows(word))
+            assertTrue(word, personal.knows(word))
+        }
+        assertTrue(personal.fits("vivenotcs", setOf(7)))
+        assertFalse(dictionary.fits("vivenotcs", setOf(7)))
+        assertEquals(listOf("Vivenotes"), personal.suggestions("VivNotes"))
+        // A personal word ranks with the commonest listed words: alphabetically after "book", ahead of "cook".
+        assertEquals(listOf("book", "cook", "rook"), dictionary.suggestions("hook"))
+        assertEquals(listOf("book", "zook", "cook"), dictionary.withPersonal(graph("zook 0")).suggestions("hook"))
     }
 }

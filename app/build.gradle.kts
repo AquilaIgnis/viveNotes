@@ -348,6 +348,11 @@ android {
     lint {
         fatal += "NewApi"
     }
+    // The spelling dictionary's word graph is memory-mapped where it lies in the APK, which only an
+    // uncompressed asset allows.
+    androidResources {
+        noCompress += "dawg"
+    }
     // Real documents File ▸ Import is checked against, kept once for both kinds of test: the JVM
     // tests CI runs read the Word and PowerPoint files, and only a device can render the PDFs.
     sourceSets {

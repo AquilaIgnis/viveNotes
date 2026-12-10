@@ -1,9 +1,12 @@
 package com.vivenotes.ai
 
+import com.vivenotes.data.ENGLISH_WORDS_ASSET
 import com.vivenotes.data.EnglishSpellingDictionary
+import com.vivenotes.data.WordGraph
 import com.vivenotes.data.misspelled
 import com.vivenotes.ink.InkBounds
 import java.io.File
+import java.nio.ByteBuffer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.float
@@ -43,7 +46,7 @@ class TightParagraphWordsTest {
             )
         }
 
-    private val english = File("src/main/assets/spelling/en_US.txt").bufferedReader().use(::EnglishSpellingDictionary)
+    private val english = EnglishSpellingDictionary(WordGraph(ByteBuffer.wrap(File("src/main/assets/$ENGLISH_WORDS_ASSET").readBytes())))
 
     private fun words(id: String) = lines.single { it.id == id }.let { line ->
         spellingWords(line.bounds, line.ink, line.readings.first(), line.readings.getOrNull(1))
