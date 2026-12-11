@@ -102,7 +102,7 @@ and all AI features run entirely on-device.
 
 # Self Host server
 
-[Sync Server](https://github.com/AquilaIgnis/viveCServer)
+[Sync Server](https://github.com/CrownByte0b/viveCServer)
 
 # Road Map
 
