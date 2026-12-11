@@ -91,6 +91,7 @@ import com.vivenotes.data.StylusAction
 import com.vivenotes.data.StylusButtonMap
 import com.vivenotes.data.StylusKeys
 import com.vivenotes.keyboard.KeyBindings
+import com.vivenotes.keyboard.ShortcutAction
 import com.vivenotes.data.TableSettings
 import com.vivenotes.data.TabsLayout
 import com.vivenotes.data.ViewSettings
@@ -807,6 +808,20 @@ class NotesViewModel(
                 selectRibbonTab(RibbonTab.Draw)
             }
         }
+    }
+
+    /**
+     * A Draw tool's keyboard shortcut: picks the tool up as its ribbon button does — the Ruler is
+     * laid down or put away, as its button does — and brings the Draw tab forward, as a stylus
+     * button does. The rules are [drawToolFrom]'s. False with no page open, so the key is left to
+     * whatever else wants it.
+     */
+    fun pickUpDrawTool(action: ShortcutAction): Boolean {
+        if (!action.isDrawTool || _uiState.value.selectedPageId == null) return false
+        if (action == ShortcutAction.Ruler) toggleRuler()
+        else selectTool(action.drawToolFrom(_tool.value, lastPen) ?: return false)
+        selectRibbonTab(RibbonTab.Draw)
+        return true
     }
 
     /** The open page's ink, in draw order. Empty while no page is open. */

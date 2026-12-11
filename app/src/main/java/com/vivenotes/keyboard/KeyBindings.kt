@@ -113,12 +113,14 @@ enum class ShortcutGroup(@param:StringRes val label: Int) {
     Edit(R.string.shortcut_group_edit),
     View(R.string.shortcut_group_view),
     Tools(R.string.shortcut_group_tools),
+    Draw(R.string.ribbon_tab_draw),
     Formatting(R.string.shortcut_group_formatting),
     Paragraph(R.string.shortcut_group_paragraph),
 }
 
 private fun ctrl(key: ShortcutKey) = KeyChord(key, ctrl = true)
 private fun ctrlShift(key: ShortcutKey) = KeyChord(key, ctrl = true, shift = true)
+private fun bare(key: ShortcutKey) = KeyChord(key)
 
 /**
  * Every keyboard shortcut: what the Hardware pane lists, what the system's Meta + / helper lists and
@@ -163,6 +165,26 @@ enum class ShortcutAction(
     // The Document tab's Text button. A bare letter, so it can only run where it would type nothing.
     TextTool(R.string.shortcut_text_tool, ShortcutGroup.Tools, ShortcutScope.OutsideText, false, KeyChord(ShortcutKey.I)),
 
+    // The Draw tab's tools, on bare keys like the Text box tool's: a drawing tablet's express keys
+    // send keys like these. Pen / eraser through Lasso select are the stylus button's actions and
+    // carry their names; the rest are the ribbon's buttons and carry theirs.
+    PenOrEraser(R.string.stylus_action_toggle_pen_eraser, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.X)),
+    NextPen(R.string.stylus_action_cycle_pens, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.C)),
+    Pen1(R.string.stylus_action_pen_1, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.Digit1),
+        bare(ShortcutKey.NumPad1)),
+    Pen2(R.string.stylus_action_pen_2, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.Digit2),
+        bare(ShortcutKey.NumPad2)),
+    Pen3(R.string.stylus_action_pen_3, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.Digit3),
+        bare(ShortcutKey.NumPad3)),
+    Highlighter(R.string.stylus_action_highlighter, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.H)),
+    LaserPointer(R.string.draw_laser_pointer, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.K)),
+    Eraser(R.string.stylus_action_eraser, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.E)),
+    Lasso(R.string.stylus_action_lasso, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.L)),
+    InsertSpace(R.string.draw_insert_space, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.V)),
+    Shape(R.string.shape_button, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.S)),
+    Table(R.string.table_button, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.G)),
+    Ruler(R.string.draw_ruler, ShortcutGroup.Draw, ShortcutScope.OutsideText, false, bare(ShortcutKey.R)),
+
     Bold(R.string.shortcut_bold, ShortcutGroup.Formatting, ShortcutScope.TextBox, false, ctrl(ShortcutKey.B)),
     Italic(R.string.shortcut_italic, ShortcutGroup.Formatting, ShortcutScope.TextBox, false, ctrl(ShortcutKey.I)),
     Underline(R.string.shortcut_underline, ShortcutGroup.Formatting, ShortcutScope.TextBox, false, ctrl(ShortcutKey.U)),
@@ -175,6 +197,9 @@ enum class ShortcutAction(
         ctrl(ShortcutKey.NumPadEnter));
 
     val defaults: List<KeyChord> = chords.toList()
+
+    /** One of the Draw tab's tools: it picks that tool up and brings the Draw tab forward. */
+    val isDrawTool: Boolean get() = group == ShortcutGroup.Draw
 
     /**
      * Whether [chord] may run this command. A key that types needs Ctrl, Alt or Meta, except for a

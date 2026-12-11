@@ -400,6 +400,7 @@
     <string name="shortcut_select_tool">Werkzeug ablegen</string>
     <string name="shortcut_text_tool">Textfeld-Werkzeug</string>
     <string name="hardware_shortcuts_hint">Tippe auf eine Tastenkombination, um sie zu ändern.</string>
+    <string name="hardware_shortcuts_search">Tastenkombinationen durchsuchen</string>
     <string name="hardware_shortcut_change">Tastenkombination ändern</string>
     <string name="hardware_shortcut_disabled">Deaktiviert</string>
     <string name="hardware_shortcut_reset">Tastenkombination für %1$s zurücksetzen</string>

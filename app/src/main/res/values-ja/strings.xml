@@ -390,6 +390,7 @@
     <string name="shortcut_select_tool">ツールを置く</string>
     <string name="shortcut_text_tool">テキストボックスツール</string>
     <string name="hardware_shortcuts_hint">ショートカットをタップすると変更できます。</string>
+    <string name="hardware_shortcuts_search">ショートカットを検索</string>
     <string name="hardware_shortcut_change">ショートカットを変更</string>
     <string name="hardware_shortcut_disabled">無効</string>
     <string name="hardware_shortcut_reset">%1$sのショートカットをリセット</string>

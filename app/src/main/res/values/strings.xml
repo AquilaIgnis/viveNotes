@@ -445,6 +445,7 @@
     <string name="shortcut_select_tool">Put down tool</string>
     <string name="shortcut_text_tool">Text box tool</string>
     <string name="hardware_shortcuts_hint">Tap a shortcut to change it.</string>
+    <string name="hardware_shortcuts_search">Search shortcuts</string>
     <string name="hardware_shortcut_change">Change shortcut</string>
     <string name="hardware_shortcut_disabled">Disabled</string>
     <string name="hardware_shortcut_reset">Reset %1$s shortcut</string>

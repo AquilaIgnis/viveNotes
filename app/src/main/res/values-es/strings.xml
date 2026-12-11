@@ -413,6 +413,7 @@
     <string name="shortcut_select_tool">Soltar herramienta</string>
     <string name="shortcut_text_tool">Herramienta de cuadro de texto</string>
     <string name="hardware_shortcuts_hint">Toca un atajo para cambiarlo.</string>
+    <string name="hardware_shortcuts_search">Buscar atajos</string>
     <string name="hardware_shortcut_change">Cambiar atajo</string>
     <string name="hardware_shortcut_disabled">Desactivado</string>
     <string name="hardware_shortcut_reset">Restablecer el atajo de %1$s</string>

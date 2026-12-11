@@ -400,6 +400,7 @@
     <string name="shortcut_select_tool">Poser l’outil</string>
     <string name="shortcut_text_tool">Outil zone de texte</string>
     <string name="hardware_shortcuts_hint">Touchez un raccourci pour le modifier.</string>
+    <string name="hardware_shortcuts_search">Rechercher des raccourcis</string>
     <string name="hardware_shortcut_change">Modifier le raccourci</string>
     <string name="hardware_shortcut_disabled">Désactivé</string>
     <string name="hardware_shortcut_reset">Réinitialiser le raccourci %1$s</string>

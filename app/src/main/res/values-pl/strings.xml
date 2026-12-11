@@ -421,6 +421,7 @@
     <string name="shortcut_select_tool">Odłóż narzędzie</string>
     <string name="shortcut_text_tool">Narzędzie pola tekstowego</string>
     <string name="hardware_shortcuts_hint">Dotknij skrótu, aby go zmienić.</string>
+    <string name="hardware_shortcuts_search">Szukaj skrótów</string>
     <string name="hardware_shortcut_change">Zmień skrót</string>
     <string name="hardware_shortcut_disabled">Wyłączony</string>
     <string name="hardware_shortcut_reset">Przywróć skrót: %1$s</string>

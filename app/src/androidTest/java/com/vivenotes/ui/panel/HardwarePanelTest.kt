@@ -16,6 +16,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -255,6 +257,35 @@ class HardwarePanelTest {
         capture { pressKey(Key.Backspace) }
         assertNull(bindings.value.primary(ShortcutAction.Undo))
         compose.onNodeWithTag(HardwareTags.shortcut(ShortcutAction.Undo)).assertTextContains("Disabled", substring = true)
+    }
+
+    /**
+     * A search lists only what it finds, best first, each row still opening its capture; nothing
+     * found says so, and clearing the search brings the groups back.
+     */
+    @Test
+    fun theSearchListsWhatItFindsAndClearingBringsTheGroupsBack() {
+        setPanel()
+        openKeyboard()
+
+        compose.onNodeWithTag(HardwareTags.SEARCH).performTextInput("eras")
+        compose.onNodeWithTag(HardwareTags.shortcut(ShortcutAction.Eraser)).assertIsDisplayed()
+        compose.onNodeWithTag(HardwareTags.shortcut(ShortcutAction.PenOrEraser)).assertIsDisplayed()
+        compose.onNodeWithTag(HardwareTags.shortcut(ShortcutAction.Undo)).assertDoesNotExist()
+        compose.onNodeWithText("Next cell").assertDoesNotExist()
+
+        compose.onNodeWithTag(HardwareTags.shortcut(ShortcutAction.Eraser)).performClick()
+        capture { pressKey(Key.Q) }
+        compose.waitForIdle()
+        assertEquals(KeyChord(ShortcutKey.Q), bindings.value.primary(ShortcutAction.Eraser))
+
+        compose.onNodeWithTag(HardwareTags.SEARCH).performTextReplacement("qqqq")
+        compose.onNodeWithTag(HardwareTags.NO_MATCHES).assertIsDisplayed()
+
+        compose.onNodeWithTag(HardwareTags.CLEAR_SEARCH).performClick()
+        compose.onNodeWithTag(HardwareTags.NO_MATCHES).assertDoesNotExist()
+        compose.onNodeWithTag(HardwareTags.shortcut(ShortcutAction.Undo)).assertIsDisplayed()
+        compose.onNodeWithTag(HardwareTags.CLEAR_SEARCH).assertDoesNotExist()
     }
 
     /** One row's reset puts that one back; Reset all asks before it throws every change away. */

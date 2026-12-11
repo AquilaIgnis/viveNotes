@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -33,6 +36,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,19 +46,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.vivenotes.R
 import com.vivenotes.data.StylusAction
@@ -62,6 +75,7 @@ import com.vivenotes.data.StylusKeys
 import com.vivenotes.keyboard.KeyBindings
 import com.vivenotes.keyboard.KeyChord
 import com.vivenotes.keyboard.ShortcutAction
+import com.vivenotes.model.search.MatchSpan
 import com.vivenotes.ui.ProbeEvent
 import com.vivenotes.ui.StylusPress
 import com.vivenotes.ui.StylusProbe
@@ -93,6 +107,9 @@ enum class HardwareKind(@param:StringRes val label: Int) {
 internal object HardwareTags {
     fun kind(kind: HardwareKind) = "hardware-${kind.name.lowercase()}"
     const val SHORTCUTS = "hardware-shortcuts"
+    const val SEARCH = "hardware-shortcuts-search"
+    const val CLEAR_SEARCH = "hardware-shortcuts-search-clear"
+    const val NO_MATCHES = "hardware-shortcuts-no-matches"
     const val RESET_ALL = "hardware-shortcuts-reset-all"
     const val BUTTON_TEST = "hardware-button-test"
     const val BUTTON_TEST_CLEAR = "hardware-button-test-clear"
@@ -547,44 +564,69 @@ private fun PenKeyWell(
 /**
  * Every hardware-keyboard shortcut, read off the one table that also dispatches them, and changed
  * here: a row opens its key capture, a changed one has its own reset, and Reset all asks first.
+ * The search above them lists what it finds instead of the groups, best first — see
+ * [searchShortcuts].
  *
  * The Table rows are Indent's and Outdent's keys as they act in a cell, so they are shown but not
- * changed here — they follow whatever those two are given.
+ * changed here — they follow whatever those two are given. A search leaves them out with the rest
+ * of the groups.
  */
 @Composable
 private fun ColumnScope.KeyboardSettings(bindings: KeyBindings, onSetBindings: (KeyBindings) -> Unit) {
     var editing by remember { mutableStateOf<ShortcutAction?>(null) }
     var confirmingReset by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val resources = LocalResources.current
+    val hits = remember(query, bindings, resources) { searchShortcuts(query, bindings, resources::getString) }
+    ShortcutSearchField(query, onQueryChange = { query = it })
     Text(
         text = stringResource(R.string.hardware_shortcuts_hint),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    @Composable
+    fun row(action: ShortcutAction, hit: ShortcutHit? = null) = ShortcutRow(
+        label = stringResource(action.label),
+        chord = bindings.primary(action),
+        customized = bindings.isCustomized(action),
+        modifier = Modifier.testTag(HardwareTags.shortcut(action)),
+        onEdit = { editing = action },
+        onReset = { onSetBindings(bindings.reset(action)) },
+        resetTag = HardwareTags.reset(action),
+        nameSpans = hit?.nameSpans.orEmpty(),
+        // Out of its group, a row says which one it is from.
+        group = hit?.let { stringResource(action.group.label) },
     )
     Column(Modifier.fillMaxWidth().testTag(HardwareTags.SHORTCUTS)) {
-        ShortcutAction.groups.forEach { (group, actions) ->
-            ShortcutGroupHeading(stringResource(group.label))
-            actions.forEach { action ->
-                ShortcutRow(
-                    label = stringResource(action.label),
-                    chord = bindings.primary(action),
-                    customized = bindings.isCustomized(action),
-                    modifier = Modifier.testTag(HardwareTags.shortcut(action)),
-                    onEdit = { editing = action },
-                    onReset = { onSetBindings(bindings.reset(action)) },
-                    resetTag = HardwareTags.reset(action),
+        when {
+            hits == null -> {
+                ShortcutAction.groups.forEach { (group, actions) ->
+                    ShortcutGroupHeading(stringResource(group.label))
+                    actions.forEach { action -> row(action) }
+                }
+                ShortcutGroupHeading(stringResource(R.string.shortcut_group_table))
+                TABLE_ROWS.forEach { (label, action) ->
+                    ShortcutRow(label = stringResource(label), chord = bindings.primary(action), customized = false)
+                }
+                Text(
+                    text = stringResource(R.string.hardware_shortcuts_table_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
+            hits.isEmpty() -> Text(
+                text = stringResource(R.string.content_status_no_matches),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 16.dp).testTag(HardwareTags.NO_MATCHES),
+            )
+            else -> {
+                Spacer(Modifier.height(6.dp))
+                hits.forEach { hit -> key(hit.action) { row(hit.action, hit) } }
+            }
         }
-        ShortcutGroupHeading(stringResource(R.string.shortcut_group_table))
-        TABLE_ROWS.forEach { (label, action) ->
-            ShortcutRow(label = stringResource(label), chord = bindings.primary(action), customized = false)
-        }
-        Text(
-            text = stringResource(R.string.hardware_shortcuts_table_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp),
-        )
     }
     OutlinedButton(
         onClick = { confirmingReset = true },
@@ -614,6 +656,50 @@ private fun ColumnScope.KeyboardSettings(bindings: KeyBindings, onSetBindings: (
     }
 }
 
+/**
+ * Filters the shortcuts as the user types: a text field in the search bar's pill, as the Personal
+ * dictionary's is. Not focused on opening, so the canvas keeps the bare keys that pick up tools until
+ * it is tapped.
+ */
+@Composable
+private fun ShortcutSearchField(query: String, onQueryChange: (String) -> Unit) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    TextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 4.dp)
+            .testTag(HardwareTags.SEARCH),
+        placeholder = { Text(stringResource(R.string.hardware_shortcuts_search)) },
+        leadingIcon = { Icon(MaterialSymbols.Search, contentDescription = null) },
+        trailingIcon = if (query.isEmpty()) {
+            null
+        } else {
+            {
+                IconButton(onClick = { onQueryChange("") }, modifier = Modifier.testTag(HardwareTags.CLEAR_SEARCH)) {
+                    Icon(MaterialSymbols.Close, contentDescription = stringResource(R.string.content_clear_search))
+                }
+            }
+        },
+        singleLine = true,
+        shape = CircleShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        // Results follow the typing: the key that would submit them closes the keyboard instead.
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            imeAction = ImeAction.Search,
+        ),
+        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+    )
+}
+
 @Composable
 private fun ShortcutGroupHeading(text: String) {
     Text(
@@ -626,7 +712,8 @@ private fun ShortcutGroupHeading(text: String) {
 
 /**
  * One shortcut: its name, its keys (or Disabled), and a reset once it has been changed. [onEdit]
- * null is a row to read, not to change.
+ * null is a row to read, not to change. As a search result, the part of the name the query matched
+ * stands out, and its [group] is the line below.
  */
 @Composable
 private fun ShortcutRow(
@@ -637,6 +724,8 @@ private fun ShortcutRow(
     onEdit: (() -> Unit)? = null,
     onReset: () -> Unit = {},
     resetTag: String = "",
+    nameSpans: List<MatchSpan> = emptyList(),
+    group: String? = null,
 ) {
     val change = stringResource(R.string.hardware_shortcut_change)
     Row(
@@ -650,12 +739,24 @@ private fun ShortcutRow(
             .padding(start = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            val emphasis = SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(
+                text = buildAnnotatedString {
+                    append(label)
+                    nameSpans.forEach { addStyle(emphasis, it.start, it.end) }
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (group != null) {
+                Text(
+                    text = group,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (chord != null) {
             Keycap(chord.label)
         } else {

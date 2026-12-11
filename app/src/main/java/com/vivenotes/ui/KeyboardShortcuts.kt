@@ -5,6 +5,8 @@ import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
 import com.vivenotes.R
+import com.vivenotes.data.DrawTool
+import com.vivenotes.data.StylusAction
 import com.vivenotes.keyboard.KeyBindings
 import com.vivenotes.keyboard.ShortcutAction
 import com.vivenotes.keyboard.ShortcutDecision
@@ -59,6 +61,20 @@ internal fun NotesViewModel.runShortcut(action: ShortcutAction): Boolean {
         ShortcutAction.ActualSize -> setZoom(1f)
         ShortcutAction.SelectTool -> return putDownTool()
         ShortcutAction.TextTool -> toggleTextTool()
+        ShortcutAction.PenOrEraser,
+        ShortcutAction.NextPen,
+        ShortcutAction.Pen1,
+        ShortcutAction.Pen2,
+        ShortcutAction.Pen3,
+        ShortcutAction.Highlighter,
+        ShortcutAction.LaserPointer,
+        ShortcutAction.Eraser,
+        ShortcutAction.Lasso,
+        ShortcutAction.InsertSpace,
+        ShortcutAction.Shape,
+        ShortcutAction.Table,
+        ShortcutAction.Ruler,
+        -> return pickUpDrawTool(action)
         ShortcutAction.Cut,
         ShortcutAction.Copy,
         ShortcutAction.Paste,
@@ -73,6 +89,31 @@ internal fun NotesViewModel.runShortcut(action: ShortcutAction): Boolean {
         -> return false
     }
     return true
+}
+
+/**
+ * The tool a Draw shortcut picks up, given what is in hand and the pen last held; null for anything
+ * that is not a Draw tool, and for the Ruler, which is laid on the page rather than held.
+ *
+ * The stylus button's rules where it has the same action — Pen / eraser reaches for the eraser with
+ * a pen in hand and back for [lastPen] with anything else; Next pen walks the pens and wraps, and
+ * from anything that is not a pen picks up Pen 1 — and otherwise the tool its ribbon button picks
+ * up. Pressed again, a key keeps the tool in hand, as a second tap on its button does.
+ */
+internal fun ShortcutAction.drawToolFrom(current: DrawTool, lastPen: Int): DrawTool? = when (this) {
+    ShortcutAction.PenOrEraser -> StylusAction.TogglePenEraser.toolFrom(current, lastPen)
+    ShortcutAction.NextPen -> StylusAction.CyclePens.toolFrom(current, lastPen)
+    ShortcutAction.Pen1 -> DrawTool.Pen(0)
+    ShortcutAction.Pen2 -> DrawTool.Pen(1)
+    ShortcutAction.Pen3 -> DrawTool.Pen(2)
+    ShortcutAction.Highlighter -> DrawTool.Highlighter
+    ShortcutAction.LaserPointer -> DrawTool.Laser
+    ShortcutAction.Eraser -> DrawTool.Eraser
+    ShortcutAction.Lasso -> DrawTool.Lasso
+    ShortcutAction.InsertSpace -> DrawTool.InsertSpace
+    ShortcutAction.Shape -> DrawTool.Shape
+    ShortcutAction.Table -> DrawTool.Table
+    else -> null
 }
 
 /**

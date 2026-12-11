@@ -400,6 +400,7 @@
     <string name="shortcut_select_tool">Posa lo strumento</string>
     <string name="shortcut_text_tool">Strumento casella di testo</string>
     <string name="hardware_shortcuts_hint">Tocca una scorciatoia per modificarla.</string>
+    <string name="hardware_shortcuts_search">Cerca scorciatoie</string>
     <string name="hardware_shortcut_change">Modifica scorciatoia</string>
     <string name="hardware_shortcut_disabled">Disattivata</string>
     <string name="hardware_shortcut_reset">Ripristina la scorciatoia di %1$s</string>

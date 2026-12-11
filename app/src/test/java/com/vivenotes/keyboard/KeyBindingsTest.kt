@@ -111,6 +111,46 @@ class KeyBindingsTest {
         assertEquals(ShortcutDecision.Pass, bindings.decide(KeyChord(ShortcutKey.Escape), ShortcutScope.OutsideText))
     }
 
+    /**
+     * The Draw tab's tools on bare keys, the desktop port's, for a tablet's express keys as much as
+     * for the keyboard. They run only where a letter types nothing, a held key picks the tool up
+     * once, and each can be given any key, a letter alone included.
+     */
+    @Test
+    fun theDrawToolsHaveBareKeysThatRunOnlyWhereNothingTypes() {
+        val draw = mapOf(
+            ShortcutAction.PenOrEraser to "X", ShortcutAction.NextPen to "C",
+            ShortcutAction.Pen1 to "1", ShortcutAction.Pen2 to "2", ShortcutAction.Pen3 to "3",
+            ShortcutAction.Highlighter to "H", ShortcutAction.LaserPointer to "K", ShortcutAction.Eraser to "E",
+            ShortcutAction.Lasso to "L", ShortcutAction.InsertSpace to "V", ShortcutAction.Shape to "S",
+            ShortcutAction.Table to "G", ShortcutAction.Ruler to "R",
+        )
+        assertEquals(draw.keys.toList(), ShortcutAction.entries.filter { it.isDrawTool })
+        assertEquals(draw.keys.toList(), ShortcutAction.groups.single { it.first == ShortcutGroup.Draw }.second)
+        draw.forEach { (action, key) ->
+            val chord = KeyBindings.Default.primary(action)!!
+            assertEquals(key, chord.label)
+            assertEquals(ShortcutScope.OutsideText, action.scope)
+            assertFalse("holding $key must not keep switching tools", action.repeatable)
+            assertEquals(ShortcutDecision.Run(action), KeyBindings.Default.decide(chord, ShortcutScope.OutsideText))
+            assertEquals(ShortcutDecision.Swallow,
+                KeyBindings.Default.decide(chord, ShortcutScope.OutsideText, repeat = true))
+            ShortcutScope.entries.filter { it != ShortcutScope.OutsideText }.forEach { scope ->
+                assertEquals("$key at $scope", ShortcutDecision.Pass, KeyBindings.Default.decide(chord, scope))
+            }
+            assertTrue(action.accepts(KeyChord(ShortcutKey.Q)))
+            assertTrue(action.accepts(KeyChord(ShortcutKey.F9)))
+        }
+        // The numpad's digits pick up the pens as well, with Num Lock on.
+        assertEquals(ShortcutAction.Pen1, KeyBindings.Default.actionFor(KeyChord(ShortcutKey.NumPad1)))
+        assertEquals(ShortcutAction.Pen2, KeyBindings.Default.actionFor(KeyChord(ShortcutKey.NumPad2)))
+        assertEquals(ShortcutAction.Pen3, KeyBindings.Default.actionFor(KeyChord(ShortcutKey.NumPad3)))
+
+        val stored = KeyBindings.of(mapOf(ShortcutAction.Eraser to listOf(KeyChord(ShortcutKey.X))))
+        assertEquals(KeyChord(ShortcutKey.X), stored.primary(ShortcutAction.Eraser))
+        assertNull("X was taken from Pen / eraser", stored.primary(ShortcutAction.PenOrEraser))
+    }
+
     /** Regression guard: the text field's own Ctrl+C must not come back when the Text box tool takes it. */
     @Test
     fun aTextBoxDefaultGivenToTheTextToolIsUsedUpInATextBox() {

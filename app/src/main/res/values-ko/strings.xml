@@ -390,6 +390,7 @@
     <string name="shortcut_select_tool">도구 내려놓기</string>
     <string name="shortcut_text_tool">텍스트 상자 도구</string>
     <string name="hardware_shortcuts_hint">단축키를 탭하여 변경하세요.</string>
+    <string name="hardware_shortcuts_search">단축키 검색</string>
     <string name="hardware_shortcut_change">단축키 변경</string>
     <string name="hardware_shortcut_disabled">사용 안 함</string>
     <string name="hardware_shortcut_reset">%1$s 단축키 재설정</string>
