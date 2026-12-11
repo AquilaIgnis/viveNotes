@@ -428,7 +428,7 @@ private fun TabStrip(
         // controls that apply on every tab. Pressed while on, like the finger toggle, and the label
         // says which state the page is in for a reader who cannot see the chrome.
         RibbonButton(
-            icon = MaterialSymbols.MenuBook,
+            icon = if (readMode) MaterialSymbols.EditLock else MaterialSymbols.EditPerson,
             label = stringResource(if (readMode) R.string.ribbon_read_mode_on else R.string.ribbon_read_mode),
             active = readMode,
             onClick = onToggleReadMode,

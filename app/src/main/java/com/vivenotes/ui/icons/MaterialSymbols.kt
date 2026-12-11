@@ -54,6 +54,10 @@ object MaterialSymbols {
     val DragPan: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_drag_pan)
     val Edit: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_edit)
     val EditSquare: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_edit_square)
+    /** Not a Google symbol: Fluent's edit_lock, 24 regular — `ic_fluent_edit_lock.xml`. */
+    val EditLock: ImageVector @Composable get() = symbol(R.drawable.ic_fluent_edit_lock)
+    /** Not a Google symbol: Fluent's edit_person, 24 regular — `ic_fluent_edit_person.xml`. */
+    val EditPerson: ImageVector @Composable get() = symbol(R.drawable.ic_fluent_edit_person)
     val Expand: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_expand)
     val ExpandLess: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_expand_less)
     val ExpandMore: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_expand_more)
@@ -101,7 +105,6 @@ object MaterialSymbols {
     val Memory: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_memory)
     val Logout: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_logout)
     val Menu: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_menu)
-    val MenuBook: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_menu_book)
     val MenuOpen: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_menu_open)
     val NoteAdd: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_note_add)
     val PhotoCamera: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_photo_camera)
