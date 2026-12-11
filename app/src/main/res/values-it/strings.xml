@@ -441,6 +441,7 @@
     <string name="pen_kind_calligraphy">Calligrafia</string>
     <string name="pen_hold_for_straight_line">Tieni premuto per una linea dritta</string>
     <string name="pen_hold_for_straight_line_info">Disegna una linea e tieni ferma la penna per un secondo: il tratto viene sostituito da una linea retta che puoi spostare e ridimensionare. Solleva la penna senza fermarti e il tratto a mano libera rimarrà invariato. Le linee quasi orizzontali e quasi verticali vengono livellate.</string>
+    <string name="highlighter_straight_line">Linea dritta</string>
     <string name="pen_pressure">Sensibilità alla pressione</string>
     <string name="pen_pressure_info">Quanto l\'aumento di pressione ispessisce la linea. 0 disattiva la risposta alla pressione; il pennino largo mantiene comunque la differenza tra i tratti verticali e trasversali.</string>
     <string name="pen_stabilization">Stabilizzazione</string>

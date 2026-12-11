@@ -441,6 +441,7 @@
     <string name="pen_kind_calligraphy">Kalligrafie</string>
     <string name="pen_hold_for_straight_line">Halten für gerade Linie</string>
     <string name="pen_hold_for_straight_line_info">Zeichne eine Linie und halte den Stift kurz gedrückt: Der Strich wird durch eine gerade Linie ersetzt, die du verschieben und in der Größe ändern kannst. Hebe den Stift ohne Pause ab, bleibt der Freihandstrich erhalten. Nahezu horizontale und vertikale Linien werden ausgerichtet.</string>
+    <string name="highlighter_straight_line">Gerade Linie</string>
     <string name="pen_pressure">Druckempfindlichkeit</string>
     <string name="pen_pressure_info">Wie stark festeres Drücken die Linie dicker macht. 0 schaltet die Druckreaktion aus; die breite Feder unterscheidet weiterhin zwischen Ab- und Querabstrichen.</string>
     <string name="pen_stabilization">Stabilisierung</string>

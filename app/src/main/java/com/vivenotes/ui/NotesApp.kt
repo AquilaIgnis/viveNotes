@@ -2331,6 +2331,7 @@ private fun PageEditor(
         onStraightenStroke = { startX, startY, endX, endY ->
             viewModel.straightenStrokeToLine(startX, startY, endX, endY)
         },
+        straightLines = tool == DrawTool.Highlighter && highlighter.straightLine,
         onInsertShape = viewModel::insertShape,
         onPartialErase = viewModel::eraseStrokeParts,
         onObjectErase = viewModel::eraseStrokeObjects,

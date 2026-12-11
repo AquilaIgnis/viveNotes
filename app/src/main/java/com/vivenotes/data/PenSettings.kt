@@ -90,7 +90,8 @@ data class RulerSettings(
  *
  * Not a [PenPreset]: a highlighter has no line type, no nib and no pressure response — a real one
  * lays down the same flat band however hard it is pressed — so modelling it as a fourth pen would
- * mean a pane of controls that do nothing. What is left is colour and thickness.
+ * mean a pane of controls that do nothing. What is left is colour, thickness, and whether the band
+ * follows the hand or runs straight.
  *
  * Like [EraserSettings], it describes the user rather than a page, so it lives in DataStore.
  */
@@ -100,6 +101,15 @@ data class HighlighterSettings(
     val colorArgb: Int = DEFAULT_COLOR,
     /** Band width in page dp. */
     val thickness: Int = DEFAULT_THICKNESS,
+    /**
+     * Whether every stroke is a straight band from where the pen came down to where it lifts.
+     *
+     * Highlighting is mostly running along a line of text, and a hand-drawn band wanders off it.
+     * The band stays highlighter ink rather than becoming a line shape, unlike the pen's hold for
+     * straight line: it erases, lassoes and keeps its translucency like any other highlighter
+     * stroke. Off by default, so a highlighter still circles and underlines freehand until asked.
+     */
+    val straightLine: Boolean = false,
 ) {
     companion object {
         /** Wide enough to cover a line of text at the default size, and no wider. */

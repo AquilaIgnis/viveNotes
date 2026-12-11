@@ -33,7 +33,7 @@ object HighlighterPanelTags {
 }
 
 /**
- * The highlighter's settings: what colour, and how wide a band.
+ * The highlighter's settings: what colour, how wide a band, and whether it runs straight.
  *
  * Short by design. The pen pane is long because a pen has a nib, a line type, a pressure response
  * and a stabilizer; a highlighter has none of those, and inventing controls to fill the surface
@@ -71,6 +71,13 @@ fun ColumnScope.HighlighterPanelContent(
     )
     Spacer(Modifier.height(4.dp))
     HighlighterSwatches(current = settings.colorArgb) { onChange(settings.copy(colorArgb = it)) }
+
+    Spacer(Modifier.height(8.dp))
+    PanelSetting(label = stringResource(R.string.highlighter_straight_line)) {
+        PanelToggle("Straight line", settings.straightLine) {
+            onChange(settings.copy(straightLine = it))
+        }
+    }
     Spacer(Modifier.height(6.dp))
 }
 

@@ -135,6 +135,17 @@ object StraightLineFit {
     }
 
     /**
+     * The line between two points that is already known to be meant straight, levelled onto the
+     * horizontal or the vertical within [AXIS_SNAP_DEGREES] — the highlighter's straight band.
+     *
+     * None of [of]'s refusals apply: nothing here was drawn freehand, so there is no trace to judge,
+     * only the two ends. The levelling is the same, so a band and a held pen line agree on what
+     * counts as horizontal.
+     */
+    fun levelled(startX: Float, startY: Float, endX: Float, endY: Float): StraightLine =
+        snappedToAxis(startX, startY, endX, endY, hypot(endX - startX, endY - startY))
+
+    /**
      * The same line, pulled onto the horizontal or the vertical when it is already nearly there.
      *
      * Rotated about the start rather than projected onto the axis, so a 200 dp line stays 200 dp

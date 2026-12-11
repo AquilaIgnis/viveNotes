@@ -486,6 +486,7 @@
     <string name="pen_kind_calligraphy">Calligraphy</string>
     <string name="pen_hold_for_straight_line">Hold for straight line</string>
     <string name="pen_hold_for_straight_line_info">Draw a line and pause with the pen still down for a second: the stroke is replaced by a straight line you can move and resize. Lift without pausing and the freehand stroke stays. Nearly horizontal and nearly vertical lines are levelled.</string>
+    <string name="highlighter_straight_line">Straight line</string>
     <string name="pen_pressure">Pressure sensitivity</string>
     <string name="pen_pressure_info">How much harder pressing thickens the line. 0 turns off pressure response; the broad nib still makes downstrokes and cross-strokes different.</string>
     <string name="pen_stabilization">Stabilization</string>

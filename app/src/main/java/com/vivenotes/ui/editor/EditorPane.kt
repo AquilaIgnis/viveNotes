@@ -513,6 +513,11 @@ fun EditorPane(
     straightenOnHold: Boolean = false,
     /** One finished hold, in page units: start x, start y, end x, end y. */
     onStraightenStroke: (Float, Float, Float, Float) -> Unit = { _, _, _, _ -> },
+    /**
+     * Whether the tool in hand draws every stroke as a straight band — `HighlighterSettings.straightLine`.
+     * A flag for the reason [straightenOnHold] is one.
+     */
+    straightLines: Boolean = false,
     onPartialErase: (InkStroke) -> Unit = {},
     onObjectErase: (InkStroke) -> Unit = {},
     onMoveSelection: (InkLassoMove) -> Unit = {},
@@ -1833,6 +1838,7 @@ fun EditorPane(
                 onStraightenStroke = { start, end ->
                     onStraightenStroke(start.x, start.y, end.x, end.y)
                 },
+                straightLines = straightLines,
                 onInsertShape = { start, end ->
                     // Selected on arrival: the handles are the point of a shape being an object, and
                     // the insert is the only thing that knows which id it just created.

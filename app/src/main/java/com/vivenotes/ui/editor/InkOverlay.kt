@@ -211,6 +211,12 @@ internal fun InkOverlay(
      * cancelled by the time this is called, so a caller that ignores it loses the mark.
      */
     onStraightenStroke: (InkPoint, InkPoint) -> Unit = { _, _ -> },
+    /**
+     * Whether every stroke of the tool in hand is a straight band from the press to the lift —
+     * `com.vivenotes.data.HighlighterSettings.straightLine`. A flag for the reason
+     * [straightenOnHold] is one. The band reaches [onStrokeFinished] like any other stroke.
+     */
+    straightLines: Boolean = false,
     onInsertShape: (InkPoint, InkPoint) -> Unit = { _, _ -> },
     /** One completed Insert Space drag. Never fired for a tap — see [InsertSpaceGesture]. */
     onInsertSpace: (SpaceCut) -> Unit = {},
@@ -292,6 +298,7 @@ internal fun InkOverlay(
     val currentOnFinished by rememberUpdatedState(onStrokeFinished)
     val currentOnInsertShape by rememberUpdatedState(onInsertShape)
     val currentStraightenOnHold by rememberUpdatedState(straightenOnHold)
+    val currentStraightLines by rememberUpdatedState(straightLines)
     val currentOnStraightenStroke by rememberUpdatedState(onStraightenStroke)
     val currentOnPartialErase by rememberUpdatedState(onPartialErase)
     val currentOnObjectErase by rememberUpdatedState(onObjectErase)
@@ -344,6 +351,7 @@ internal fun InkOverlay(
     val eraseGesture = remember { EraseGesture() }
     val shapeGesture = remember { ShapeGesture() }
     val straightenHold = remember { StraightenHold() }
+    val straightStroke = remember { StraightStrokeGesture() }
     val insertSpaceGesture = remember { InsertSpaceGesture() }
     val laser = remember { LaserPointer() }
     val density = LocalDensity.current.density
@@ -418,6 +426,9 @@ internal fun InkOverlay(
     }
     LaunchedEffect(straightenOnHold) {
         if (!straightenOnHold) straightenHold.clear()
+    }
+    LaunchedEffect(straightLines, brush) {
+        if (!straightLines || brush == null) straightStroke.clear()
     }
 
     /*
@@ -540,6 +551,7 @@ internal fun InkOverlay(
             val shapeRevision = shapeGesture.renderRevision
             val spaceRevision = insertSpaceGesture.renderRevision
             val laserRevision = laser.renderRevision
+            val straightRevision = straightStroke.renderRevision
             val matrix = currentTransform()
             // The window in page units, so a stroke that cannot be seen is not drawn. On a densely
             // handwritten page this is the difference between drawing a screenful and drawing ten
@@ -583,6 +595,13 @@ internal fun InkOverlay(
                     // The only place the canvas colour reaches the ink. The stroke itself is
                     // untouched, so its projection key still matches what the selection holds.
                     renderer.draw(native, inkPainter.paint(pageStroke), strokeMatrix)
+                    native.restoreToCount(checkpoint)
+                }
+                // Over the finished ink, where the band will lie once it is one of them.
+                straightStroke.band?.takeIf { straightRevision >= 0 }?.let { band ->
+                    val checkpoint = native.save()
+                    native.concat(matrix)
+                    renderer.draw(native, band, matrix)
                     native.restoreToCount(checkpoint)
                 }
                 // Under the lasso, and under a pointing finger: in both the selection is moved from
@@ -799,6 +818,11 @@ internal fun InkOverlay(
                             onInsertShape = currentOnInsertShape,
                             straightenOnHold = currentStraightenOnHold,
                             straightenHold = straightenHold,
+                            straightStroke = straightStroke.takeIf { currentStraightLines },
+                            onStraightStroke = { band ->
+                                currentOnFinished(band)
+                                dryInkDraw.invalidate()
+                            },
                             insertingSpace = currentInsertingSpace,
                             insertSpaceGesture = insertSpaceGesture,
                             onInsertSpace = currentOnInsertSpace,
@@ -1127,6 +1151,9 @@ private fun handleInk(
     onInsertShape: (InkPoint, InkPoint) -> Unit,
     straightenOnHold: Boolean,
     straightenHold: StraightenHold,
+    /** The straight band, or null when strokes follow the hand. */
+    straightStroke: StraightStrokeGesture?,
+    onStraightStroke: (Stroke) -> Unit,
     insertingSpace: Boolean,
     insertSpaceGesture: InsertSpaceGesture,
     onInsertSpace: (SpaceCut) -> Unit,
@@ -1310,6 +1337,11 @@ private fun handleInk(
     }
 
     try {
+        // After the ruler, which has already made a ruled stroke straight along an edge the user
+        // laid down on purpose, and after the wall, so the band's free end stops at it too.
+        if (straightStroke != null && ruledTo == null) {
+            return straightStroke.handle(inkEvent, toWorld, brush, onStraightStroke)
+        }
         return handleInkStroke(
             event = inkEvent,
             view = view,
@@ -1778,6 +1810,116 @@ internal fun List<PageStroke>.previewErase(mask: Stroke, mode: EraserMode): List
     return when (mode) {
         EraserMode.Normal -> subtract(mask, targets)
         EraserMode.Object -> eraseObjects(mask, targets)
+    }
+}
+
+/**
+ * Owns one straight highlighter stroke: a band from where the pen came down to where it is now.
+ *
+ * Not routed through `InProgressStrokesView`, for the reason [ShapeGesture] is not: a wet stroke can
+ * only grow, and this one swings about its start for as long as the pen is down. So the band is
+ * rebuilt from its two ends on every move, drawn by the overlay with the brush it will be stored
+ * with, and the stroke drawn last is the one handed over on the lift — what was on screen is what is
+ * kept.
+ *
+ * Still ink, never a shape: it is a [Stroke] in the highlighter's brush and goes to the same
+ * `onStrokeFinished` a freehand one does, so it erases, lassoes and undoes like one.
+ */
+internal class StraightStrokeGesture {
+    private var pointerId: Int = -1
+    private var downTime: Long = 0L
+    private var toolType: InputToolType = InputToolType.UNKNOWN
+
+    /** Null while idle. */
+    private var start: InkPoint? = null
+
+    /** The band as it stands, or null when there is none to draw. */
+    var band: Stroke? = null
+        private set
+    var renderRevision by mutableIntStateOf(0)
+        private set
+
+    fun handle(
+        event: MotionEvent,
+        toPage: Matrix,
+        brush: Brush,
+        onFinished: (Stroke) -> Unit,
+    ): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                // A second contact while drawing is a palm or a pinch: the band is taken back and
+                // the gesture handed to the scroll container, as a freehand stroke is.
+                if (start != null) {
+                    clear()
+                    return false
+                }
+                val index = event.actionIndex
+                pointerId = event.getPointerId(index)
+                downTime = event.eventTime
+                toolType = inputToolType(event.getToolType(index))
+                val point = event.pagePoint(index, toPage)
+                start = point
+                reach(point, event.eventTime, brush)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val index = event.findPointerIndex(pointerId)
+                if (index < 0 || start == null) return false
+                reach(event.pagePoint(index, toPage), event.eventTime, brush)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                if (start == null) return false
+                val index = event.actionIndex
+                if (event.getPointerId(index) != pointerId) return true
+                reach(event.pagePoint(index, toPage), event.eventTime, brush)
+                val finished = band
+                // Handed over before the preview is dropped, so the frame that stops drawing the
+                // band is one that already has the stroke in it.
+                finished?.let(onFinished)
+                clear()
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                if (start == null) return false
+                clear()
+            }
+            else -> return false
+        }
+        return true
+    }
+
+    fun clear() {
+        pointerId = -1
+        start = null
+        band = null
+        invalidateDraw()
+    }
+
+    /** Swings the band's free end to [end], levelled the way a held pen line is. */
+    private fun reach(end: InkPoint, eventTime: Long, brush: Brush) {
+        val from = start ?: return
+        val line = StraightLineFit.levelled(from.x, from.y, end.x, end.y)
+        // Levelling pivots about the start, so near a wall it can carry the end a hair past it.
+        val to = PageBounds.clamp(InkPoint(line.endX, line.endY))
+        val inputs = MutableStrokeInputBatch()
+        inputs.add(toolType, from.x, from.y, 0L)
+        // A tap leaves one input, which Ink draws as the nib's own footprint — the dot a freehand
+        // highlighter tap leaves too. The end needs a later stamp than the start or the two are one
+        // instant to the input model.
+        if (to != from) {
+            inputs.add(toolType, to.x, to.y, (eventTime - downTime).coerceAtLeast(1L))
+        }
+        band = Stroke(brush, inputs.toImmutable())
+        invalidateDraw()
+    }
+
+    private fun invalidateDraw() {
+        renderRevision = if (renderRevision == Int.MAX_VALUE) 0 else renderRevision + 1
+    }
+
+    private fun inputToolType(motionToolType: Int): InputToolType = when (motionToolType) {
+        MotionEvent.TOOL_TYPE_STYLUS -> InputToolType.STYLUS
+        MotionEvent.TOOL_TYPE_FINGER -> InputToolType.TOUCH
+        MotionEvent.TOOL_TYPE_MOUSE -> InputToolType.MOUSE
+        else -> InputToolType.UNKNOWN
     }
 }
 

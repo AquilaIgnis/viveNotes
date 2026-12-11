@@ -454,6 +454,7 @@
     <string name="pen_kind_calligraphy">Caligrafía</string>
     <string name="pen_hold_for_straight_line">Mantener presionado para línea recta</string>
     <string name="pen_hold_for_straight_line_info">Dibuja una línea y haz una pausa con el lápiz apoyado durante un segundo: el trazo se sustituye por una línea recta que puedes mover y cambiar de tamaño. Si levantas el lápiz sin hacer una pausa, el trazo a mano alzada permanece. Las líneas casi horizontales y casi verticales se nivelan.</string>
+    <string name="highlighter_straight_line">Línea recta</string>
     <string name="pen_pressure">Sensibilidad a la presión</string>
     <string name="pen_pressure_info">Indica cuánto engrosa la línea al presionar más fuerte. 0 desactiva la respuesta a la presión; la punta ancha sigue diferenciando los trazos hacia abajo y los transversales.</string>
     <string name="pen_stabilization">Estabilización</string>

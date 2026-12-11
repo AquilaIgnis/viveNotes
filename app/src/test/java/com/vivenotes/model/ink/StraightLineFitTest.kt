@@ -206,6 +206,32 @@ class StraightLineFitTest {
         assertNotNull(StraightLineFit.of(points))
     }
 
+    /**
+     * The highlighter's straight band levels the way a held pen line does: a band run 3° off a line
+     * of text lies on it, and a deliberate diagonal keeps its angle and both ends.
+     */
+    @Test
+    fun aBandIsLevelledOnlyNearAnAxis() {
+        val angle = 3 * PI / 180
+        val nearlyLevel = StraightLineFit.levelled(
+            100f,
+            300f,
+            100f + 400f * cos(angle).toFloat(),
+            300f + 400f * sin(angle).toFloat(),
+        )
+        assertEquals(300f, nearlyLevel.endY, 0.01f)
+        assertEquals(500f, nearlyLevel.endX, 0.01f)
+
+        val diagonal = StraightLineFit.levelled(100f, 300f, 400f, 500f)
+        assertEquals(StraightLine(100f, 300f, 400f, 500f), diagonal)
+    }
+
+    /** A tap has no direction to level; it stays where it landed. */
+    @Test
+    fun aBandWithNoLengthStaysPut() {
+        assertEquals(StraightLine(50f, 60f, 50f, 60f), StraightLineFit.levelled(50f, 60f, 50f, 60f))
+    }
+
     @Test
     fun malformedInputIsRefusedRatherThanCrashing() {
         assertNull(StraightLineFit.of(FloatArray(0)))

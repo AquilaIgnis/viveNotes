@@ -462,6 +462,7 @@
     <string name="pen_kind_calligraphy">Kaligraficzne</string>
     <string name="pen_hold_for_straight_line">Przytrzymaj, aby uzyskać prostą linię</string>
     <string name="pen_hold_for_straight_line_info">Narysuj linię i przytrzymaj pióro w bezruchu przez sekundę: pociągnięcie zostanie zastąpione prostą linią, którą możesz przesuwać i zmieniać jej rozmiar. Unieś bez zatrzymywania, a pociągnięcie odręczne pozostanie. Linie prawie poziome i prawie pionowe są poziomowane.</string>
+    <string name="highlighter_straight_line">Linia prosta</string>
     <string name="pen_pressure">Czułość nacisku</string>
     <string name="pen_pressure_info">Jak mocno mocniejszy nacisk pogrubia linię. 0 wyłącza reagowanie na nacisk; szeroka stalówka nadal sprawia, że pociągnięcia w dół i poprzeczne różnią się od siebie.</string>
     <string name="pen_stabilization">Stabilizacja</string>

@@ -787,6 +787,16 @@ class DrawTabTest {
         assertEquals(settings.copy(colorArgb = green), changedHighlighter)
     }
 
+    @Test
+    fun theHighlighterStraightLineSwitchTurnsOnlyThatOn() {
+        val settings = HighlighterSettings()
+        setHighlighterPanel(settings)
+
+        compose.onNodeWithTag(PanelTags.field("Straight line")).performClick()
+
+        assertEquals(settings.copy(straightLine = true), changedHighlighter)
+    }
+
     /**
      * A highlighter ink is translucent by definition — that is what lets the text show through it —
      * so every colour it offers has to carry alpha. An opaque one would be a marker.

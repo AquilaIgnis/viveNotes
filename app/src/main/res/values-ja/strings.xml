@@ -431,6 +431,7 @@
     <string name="pen_kind_calligraphy">カリグラフィー</string>
     <string name="pen_hold_for_straight_line">長押しして直線を引く</string>
     <string name="pen_hold_for_straight_line_info">線を引いてペンを1秒間静止させると、ストロークが移動やサイズ変更可能な直線に置き換わります。静止させずに離すと、フリーハンドのストロークがそのまま残ります。水平および垂直に近い線は自動的に水平・垂直に矯正されます。</string>
+    <string name="highlighter_straight_line">直線</string>
     <string name="pen_pressure">筆圧感知</string>
     <string name="pen_pressure_info">強く押したときに線がどれくらい太くなるか。0にすると筆圧反応がオフになります。太いペン先では下ストロークと横ストロークの違いが保持されます。</string>
     <string name="pen_stabilization">手ブレ補正</string>

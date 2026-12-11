@@ -441,6 +441,7 @@
     <string name="pen_kind_calligraphy">Calligraphie</string>
     <string name="pen_hold_for_straight_line">Maintenir pour une ligne droite</string>
     <string name="pen_hold_for_straight_line_info">Dessinez une ligne et marquez une pause avec le stylet immobile pendant une seconde : le tracé est remplacé par une ligne droite que vous pouvez déplacer et redimensionner. Levez le stylet sans pause et le tracé à main levée est conservé. Les lignes presque horizontales et presque verticales sont redressées.</string>
+    <string name="highlighter_straight_line">Ligne droite</string>
     <string name="pen_pressure">Sensibilité à la pression</string>
     <string name="pen_pressure_info">L\'épaisseur de la ligne en fonction de la pression exercée. 0 désactive la réponse à la pression ; la plume large permet toujours de différencier les traits verticaux et transversaux.</string>
     <string name="pen_stabilization">Stabilisation</string>

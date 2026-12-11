@@ -431,6 +431,7 @@
     <string name="pen_kind_calligraphy">캘리그래피</string>
     <string name="pen_hold_for_straight_line">유지하여 직선 그리기</string>
     <string name="pen_hold_for_straight_line_info">선을 그린 후 펜을 1초 동안 가만히 대고 있으면 스트로크가 이동 및 크기 조절이 가능한 직선으로 바뀝니다. 멈추지 않고 떼면 자유 낙서 스트로크가 유지됩니다. 수평 및 수직에 가까운 선은 정렬됩니다.</string>
+    <string name="highlighter_straight_line">직선</string>
     <string name="pen_pressure">필압 감도</string>
     <string name="pen_pressure_info">누르는 힘에 따라 선이 두꺼워지는 정도입니다. 0으로 설정하면 필압 반응이 꺼지며, 넓은 닙은 내리그어지는 선과 가로선에 차이를 유지합니다.</string>
     <string name="pen_stabilization">손떨림 보정</string>

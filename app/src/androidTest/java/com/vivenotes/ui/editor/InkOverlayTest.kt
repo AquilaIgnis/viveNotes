@@ -843,6 +843,86 @@ class InkOverlayTest {
         assertEquals("the eraser cut nothing", 0, inkPixels(224, 185, 236, 215))
     }
 
+    /**
+     * A straight band swings about where the pen came down and is kept from there to where it
+     * lifted — whatever the hand did in between — levelled when it ends up nearly horizontal. Nothing
+     * reaches the page until the lift.
+     */
+    @Test
+    fun aStraightBandRunsFromThePressToTheLift() {
+        val gesture = StraightStrokeGesture()
+        val brush = InkCodec.brushFor(HighlighterSettings())
+        val finished = mutableListOf<Stroke>()
+        val identity = Matrix()
+
+        gesture.handle(motion(MotionEvent.ACTION_DOWN, 60f, 200f), identity, brush) { finished += it }
+        gesture.handle(motion(MotionEvent.ACTION_MOVE, 200f, 320f), identity, brush) { finished += it }
+
+        val swung = gesture.band
+        assertNotNull("no band while the pen was down", swung)
+        assertEquals(200f, swung!!.inputs.get(1).x, 0.001f)
+        assertEquals(320f, swung.inputs.get(1).y, 0.001f)
+        assertTrue("the band reached the page before the lift", finished.isEmpty())
+
+        gesture.handle(motion(MotionEvent.ACTION_UP, 400f, 210f), identity, brush) { finished += it }
+
+        assertEquals(1, finished.size)
+        val inputs = finished.single().inputs
+        assertEquals(2, inputs.size)
+        assertEquals(60f, inputs.get(0).x, 0.001f)
+        assertEquals(200f, inputs.get(0).y, 0.001f)
+        assertEquals(200f, inputs.get(1).y, 0.001f)
+        assertEquals(hypot(340f, 10f), inputs.get(1).x - 60f, 0.01f)
+        assertNull("the preview outlived the lift", gesture.band)
+    }
+
+    /** Through the overlay: a curved drag with the switch on lands as one straight band, drawn. */
+    @Test
+    fun aCurvedDragWithStraightLinesOnCommitsAStraightBand() {
+        val committed = mutableListOf<PageStroke>()
+        compose.setContent {
+            ViveNotesTheme {
+                Box(Modifier.fillMaxSize().background(Color.White)) {
+                    InkOverlay(
+                        strokes = emptyList(),
+                        drawStrokes = { committed.toList() },
+                        lassoGesture = remember { LassoGesture() },
+                        brush = InkCodec.brushFor(HighlighterSettings()),
+                        erasing = false,
+                        lassoing = false,
+                        shaping = null,
+                        eraser = EraserSettings(),
+                        allowFinger = true,
+                        pageToView = { Matrix() },
+                        onStrokeFinished = { committed += PageStroke("band", it) },
+                        straightLines = true,
+                        onPartialErase = {},
+                        onObjectErase = {},
+                        onMoveSelection = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(INK_OVERLAY_TAG).performTouchInput {
+            down(Offset(80f, 200f))
+            moveTo(Offset(200f, 320f))
+            moveTo(Offset(300f, 120f))
+            moveTo(Offset(350f, 200f))
+            up()
+        }
+        compose.waitForIdle()
+
+        compose.runOnIdle {
+            assertEquals(1, committed.size)
+            assertEquals(2, committed.single().stroke.inputs.size)
+        }
+        assertTrue("the band was not drawn", inkPixels(100, 190, 330, 210) > 0)
+        assertEquals("the detour left ink", 0, inkPixels(190, 300, 210, 330))
+    }
+
     @Test
     fun completedInkDrawsWithoutWaitingForTheComposedList() {
         // Plain UI-thread storage: intentionally never update the composed strokes parameter.
