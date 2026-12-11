@@ -503,6 +503,8 @@
     <string name="ribbon_hide_navigation">ノートブックとページを隠す</string>
     <string name="ribbon_show_navigation">ノートブックとページを表示</string>
     <string name="ribbon_no_tool">ツールなし</string>
+    <string name="ribbon_read_mode">閲覧モード</string>
+    <string name="ribbon_read_mode_on">閲覧モード オン、ページはスクロールのみ</string>
     <string name="ribbon_account">アカウント</string>
     <string name="ribbon_account_connected">アカウント、サーバーに接続済み</string>
     <string name="ribbon_account_unreachable">アカウント、サーバーに接続できません</string>

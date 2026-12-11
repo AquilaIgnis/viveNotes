@@ -7,7 +7,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -85,6 +88,7 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -500,6 +504,11 @@ fun EditorPane(
     laserPointing: Boolean = false,
     eraser: EraserSettings = EraserSettings(),
     allowFinger: Boolean = false,
+    /**
+     * Read mode: [ReadModeShield] lies over the page and takes every touch, so the page scrolls and
+     * pinches and nothing on it can be drawn on, typed into, selected or moved.
+     */
+    readMode: Boolean = false,
     onStrokeFinished: (InkStroke) -> Unit = {},
     /** Returns the new shape's id, so the page can select it — see the call site below. */
     onInsertShape: (ShapeSettings, Float, Float, Float, Float) -> String? = { _, _, _, _, _ -> null },
@@ -1076,14 +1085,19 @@ fun EditorPane(
             // A title has no editor to put a caret in — it is a Compose field with no focus
             // requester — so showing the page is the whole of what opening it can honestly do.
             ContentKind.Title -> Unit
-            ContentKind.Text -> {
+            // The scroll above is the whole of it in read mode too: a caret there would bring up a
+            // keyboard over a page that cannot be typed into, and a selection would raise handles
+            // nothing can reach.
+            ContentKind.Text -> if (!readMode) {
                 pendingSelection = TextRange(target.start, target.end)
                 pendingFocusId = target.boxId
             }
-            ContentKind.Cell -> pendingCellFocus = CellFocus(
-                cellId = target.boxId,
-                selection = TextRange(target.start, target.end),
-            )
+            ContentKind.Cell -> if (!readMode) {
+                pendingCellFocus = CellFocus(
+                    cellId = target.boxId,
+                    selection = TextRange(target.start, target.end),
+                )
+            }
             // The words themselves when it is known where they are, without selecting anything: as
             // with handwriting, opening a result is navigation, and a selection would put delete and
             // recolour on the picture merely because someone opened a hit. A picture not yet read
@@ -1091,7 +1105,7 @@ fun EditorPane(
             ContentKind.Image -> images.firstOrNull { it.id == target.boxId }?.let { image ->
                 val highlight = target.imageHighlight
                 if (highlight == null) {
-                    selection = CanvasSelection.ofImage(image)
+                    if (!readMode) selection = CanvasSelection.ofImage(image)
                 } else {
                     selection = null
                     lassoGesture.clear()
@@ -1911,6 +1925,10 @@ fun EditorPane(
                 },
             )
 
+            // Over the page and the ink overlay, and under the chrome that follows. Composed after
+            // both, so it is hit first, and it does not share: hit testing stops here.
+            if (readMode) ReadModeShield(horizontal, vertical, Modifier.fillMaxSize())
+
             slidersOf?.let { id -> graphs.firstOrNull { it.id == id } }?.let { graph ->
                 GraphSlidersDialog(
                     parameters = graph.parameters,
@@ -2463,6 +2481,46 @@ internal object PageTags {
     const val PASTE_MENU = "ink-paste-menu"
     const val PASTE = "ink-paste"
     const val PASTE_PROGRESS = "paste-progress"
+
+    /** Read mode's cover over the page; present only while read mode is on. */
+    const val READ_MODE_SHIELD = "read-mode-shield"
+}
+
+/**
+ * Read mode's cover: one empty layer over the whole page that scrolls it and does nothing else.
+ *
+ * A cover rather than a flag handed to each layer, because there is no single place a touch is
+ * decided on this page. Pictures, formulas, shapes and tables each claim their own presses, a text
+ * box is a real `EditText` that takes its DOWN before any Compose handler runs, and the ink overlay
+ * owns the whole viewport while a tool is armed. Compose stops hit testing at the topmost sibling
+ * that does not share, so none of them is asked.
+ *
+ * Its scrolling drives the same states the page's own `verticalScroll` and `horizontalScroll` do,
+ * with their direction rule, so a drag, a fling and a mouse wheel move the page as they would
+ * without it. Two fingers still zoom: the pinch is on an ancestor of this and of the page, and it
+ * claims its gesture on the Initial pass before anything here sees it.
+ */
+@Composable
+private fun ReadModeShield(horizontal: ScrollState, vertical: ScrollState, modifier: Modifier) {
+    val layoutDirection = LocalLayoutDirection.current
+    Box(
+        modifier
+            .testTag(PageTags.READ_MODE_SHIELD)
+            .scrollable(
+                state = vertical,
+                orientation = Orientation.Vertical,
+                reverseDirection = ScrollableDefaults.reverseDirection(
+                    layoutDirection, Orientation.Vertical, reverseScrolling = false,
+                ),
+            )
+            .scrollable(
+                state = horizontal,
+                orientation = Orientation.Horizontal,
+                reverseDirection = ScrollableDefaults.reverseDirection(
+                    layoutDirection, Orientation.Horizontal, reverseScrolling = false,
+                ),
+            ),
+    )
 }
 
 /** A touch-only double tap; mouse and stylus clicks retain the canvas's normal single-tap action. */

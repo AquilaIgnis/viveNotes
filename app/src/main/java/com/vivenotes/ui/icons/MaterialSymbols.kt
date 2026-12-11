@@ -101,6 +101,7 @@ object MaterialSymbols {
     val Memory: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_memory)
     val Logout: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_logout)
     val Menu: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_menu)
+    val MenuBook: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_menu_book)
     val MenuOpen: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_menu_open)
     val NoteAdd: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_note_add)
     val PhotoCamera: ImageVector @Composable get() = symbol(R.drawable.ms_rounded_photo_camera)

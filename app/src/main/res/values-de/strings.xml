@@ -513,6 +513,8 @@
     <string name="ribbon_hide_navigation">Notizbücher und Seiten ausblenden</string>
     <string name="ribbon_show_navigation">Notizbücher und Seiten anzeigen</string>
     <string name="ribbon_no_tool">Kein Werkzeug</string>
+    <string name="ribbon_read_mode">Lesemodus</string>
+    <string name="ribbon_read_mode_on">Lesemodus an, die Seite scrollt nur</string>
     <string name="ribbon_account">Konto</string>
     <string name="ribbon_account_connected">Konto, mit einem Server verbunden</string>
     <string name="ribbon_account_unreachable">Konto, Server nicht erreichbar</string>

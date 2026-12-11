@@ -513,6 +513,8 @@
     <string name="ribbon_hide_navigation">Masquer les carnets et les pages</string>
     <string name="ribbon_show_navigation">Afficher les carnets et les pages</string>
     <string name="ribbon_no_tool">Aucun outil</string>
+    <string name="ribbon_read_mode">Mode lecture</string>
+    <string name="ribbon_read_mode_on">Mode lecture activé, la page défile seulement</string>
     <string name="ribbon_account">Compte</string>
     <string name="ribbon_account_connected">Compte, connecté à un serveur</string>
     <string name="ribbon_account_unreachable">Compte, serveur inaccessible</string>

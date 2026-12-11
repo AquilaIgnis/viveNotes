@@ -665,6 +665,27 @@ class NotesViewModel(
     private val _rulerOut = MutableStateFlow(false)
     val rulerOut: StateFlow<Boolean> = _rulerOut.asStateFlow()
 
+    /**
+     * Read mode: the canvas only scrolls and zooms. Nothing on it can be drawn on, typed into,
+     * selected or moved until the ribbon's toggle is pressed again.
+     *
+     * Transient like [_tool], so the app always reopens writable. Picking up a tool does not leave
+     * it, because the barrel button picks up tools too and a stray click must not unlock the page.
+     */
+    private val _readMode = MutableStateFlow(false)
+    val readMode: StateFlow<Boolean> = _readMode.asStateFlow()
+
+    fun toggleReadMode() {
+        val entering = !_readMode.value
+        if (entering) {
+            // What was in progress is put away rather than left frozen: a caret nothing can type
+            // into, or a selection whose handles nothing can reach.
+            _commands.tryEmit(FormatCommand.DeactivateTextInput)
+            _commands.tryEmit(FormatCommand.ClearCanvasSelection)
+        }
+        _readMode.value = entering
+    }
+
     /** Whether a finger draws or scrolls. A property of this device, so it persists. */
     val drawWithFinger: StateFlow<Boolean> = penSettingsStore.drawWithFinger
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)

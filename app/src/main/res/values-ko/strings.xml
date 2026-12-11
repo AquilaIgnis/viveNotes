@@ -503,6 +503,8 @@
     <string name="ribbon_hide_navigation">노트북 및 페이지 숨기기</string>
     <string name="ribbon_show_navigation">노트북 및 페이지 표시</string>
     <string name="ribbon_no_tool">도구 없음</string>
+    <string name="ribbon_read_mode">읽기 모드</string>
+    <string name="ribbon_read_mode_on">읽기 모드 켜짐, 페이지는 스크롤만 됩니다</string>
     <string name="ribbon_account">계정</string>
     <string name="ribbon_account_connected">계정, 서버에 연결됨</string>
     <string name="ribbon_account_unreachable">계정, 서버에 연결할 수 없음</string>

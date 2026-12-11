@@ -38,6 +38,7 @@ class RibbonTabStripTest {
     private var selectedTool: DrawTool? = null
     private var fingerDrawing: Boolean? = null
     private var accountOpened = false
+    private var readModeToggles = 0
 
     /**
      * The empty hand, moved off the Draw tab. Putting a tool down is not a drawing setting: a pen
@@ -198,10 +199,46 @@ class RibbonTabStripTest {
         compose.onNodeWithTag(RibbonTags.ACCOUNT_CONNECTED).assertIsDisplayed()
     }
 
+    /** Read mode holds the page on every tab, so its toggle sits with the strip's other controls. */
+    @Test
+    fun theReadModeButtonSitsLeftOfTheAccountButton() {
+        setRibbon(activeTab = RibbonTab.Draw)
+
+        val read = compose.onNodeWithTag(RibbonTags.READ_MODE).fetchSemanticsNode().boundsInRoot
+        val account = compose.onNodeWithTag(RibbonTags.ACCOUNT).fetchSemanticsNode().boundsInRoot
+
+        assertTrue("$read is not left of $account", read.right <= account.left)
+    }
+
+    @Test
+    fun theReadModeButtonAsksForTheToggle() {
+        setRibbon()
+
+        compose.onNodeWithTag(RibbonTags.READ_MODE).performClick()
+
+        assertEquals(1, readModeToggles)
+    }
+
+    @Test
+    fun theReadModeButtonIsNamedForWhatItTurnsOn() {
+        setRibbon(readMode = false)
+
+        compose.onNodeWithContentDescription("Read mode").assertIsDisplayed()
+    }
+
+    /** The pressed chrome is invisible to a screen reader, so the description names the state. */
+    @Test
+    fun theReadModeButtonSaysWhenThePageOnlyScrolls() {
+        setRibbon(readMode = true)
+
+        compose.onNodeWithContentDescription("Read mode on, the page only scrolls").assertIsDisplayed()
+    }
+
     private fun setRibbon(
         activeTab: RibbonTab = RibbonTab.Document,
         tool: DrawTool = DrawTool.None,
         allowFinger: Boolean = false,
+        readMode: Boolean = false,
         accountConnected: Boolean = false,
         serverUnreachable: Boolean = false,
     ) {
@@ -231,6 +268,8 @@ class RibbonTabStripTest {
                         setDrawWithFinger = { fingerDrawing = it },
                     ),
                     pageOpen = true,
+                    readMode = readMode,
+                    onToggleReadMode = { readModeToggles++ },
                     onOpenAccount = { accountOpened = true },
                     accountConnected = accountConnected,
                     serverUnreachable = serverUnreachable,

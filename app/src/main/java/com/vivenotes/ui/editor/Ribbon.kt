@@ -165,6 +165,9 @@ internal object RibbonTags {
 
     /** Debug builds only — see the button itself in `TabStrip`. */
     const val FINGER = "ribbon-finger"
+
+    /** The read mode toggle, left of [ACCOUNT]. */
+    const val READ_MODE = "ribbon-read-mode"
     const val ACCOUNT = "ribbon-account"
 
     /** The dot on the account button. Present only while a sync server is connected. */
@@ -224,6 +227,9 @@ fun Ribbon(
     showNavigationToggle: Boolean = false,
     navigationVisible: Boolean = true,
     onToggleNavigation: () -> Unit = {},
+    /** Whether the canvas only scrolls — see `NotesViewModel.readMode`. */
+    readMode: Boolean = false,
+    onToggleReadMode: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
     /** Whether this installation holds a device token — puts a dot on the account button. */
     accountConnected: Boolean = false,
@@ -251,6 +257,8 @@ fun Ribbon(
             showNavigationToggle = showNavigationToggle,
             navigationVisible = navigationVisible,
             onToggleNavigation = onToggleNavigation,
+            readMode = readMode,
+            onToggleReadMode = onToggleReadMode,
             onOpenAccount = onOpenAccount,
             accountConnected = accountConnected,
             serverUnreachable = serverUnreachable,
@@ -329,6 +337,8 @@ private fun TabStrip(
     showNavigationToggle: Boolean,
     navigationVisible: Boolean,
     onToggleNavigation: () -> Unit,
+    readMode: Boolean,
+    onToggleReadMode: () -> Unit,
     onOpenAccount: () -> Unit,
     accountConnected: Boolean,
     serverUnreachable: Boolean,
@@ -414,6 +424,18 @@ private fun TabStrip(
                     .testTag(RibbonTags.FINGER),
             )
         }
+        // Not a tool: it holds whatever tool is in hand off the page, so it stays out here with the
+        // controls that apply on every tab. Pressed while on, like the finger toggle, and the label
+        // says which state the page is in for a reader who cannot see the chrome.
+        RibbonButton(
+            icon = MaterialSymbols.MenuBook,
+            label = stringResource(if (readMode) R.string.ribbon_read_mode_on else R.string.ribbon_read_mode),
+            active = readMode,
+            onClick = onToggleReadMode,
+            modifier = Modifier
+                .padding(end = 6.dp)
+                .testTag(RibbonTags.READ_MODE),
+        )
         // A dot rather than the pressed-state chrome `active` would give: that chrome means "this
         // control is on", and the account button is not a toggle — it opens a screen. A badge says
         // something is true *about* what it opens, which is what being connected is.

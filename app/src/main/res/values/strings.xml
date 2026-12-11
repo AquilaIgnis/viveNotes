@@ -560,6 +560,9 @@
     <string name="ribbon_hide_navigation">Hide notebooks and pages</string>
     <string name="ribbon_show_navigation">Show notebooks and pages</string>
     <string name="ribbon_no_tool">No tool</string>
+    <!-- The read mode toggle's content description in each state: what the canvas does now. -->
+    <string name="ribbon_read_mode">Read mode</string>
+    <string name="ribbon_read_mode_on">Read mode on, the page only scrolls</string>
     <!-- The account button's content description, which is how the connection state is announced. -->
     <string name="ribbon_account">Account</string>
     <string name="ribbon_account_connected">Account, connected to a server</string>

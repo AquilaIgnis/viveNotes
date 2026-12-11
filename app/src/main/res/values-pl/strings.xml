@@ -534,6 +534,8 @@
     <string name="ribbon_hide_navigation">Ukryj notesy i strony</string>
     <string name="ribbon_show_navigation">Pokaż notesy i strony</string>
     <string name="ribbon_no_tool">Brak narzędzia</string>
+    <string name="ribbon_read_mode">Tryb czytania</string>
+    <string name="ribbon_read_mode_on">Tryb czytania włączony, stronę można tylko przewijać</string>
     <string name="ribbon_account">Konto</string>
     <string name="ribbon_account_connected">Konto, połączone z serwerem</string>
     <string name="ribbon_account_unreachable">Konto, serwer niedostępny</string>

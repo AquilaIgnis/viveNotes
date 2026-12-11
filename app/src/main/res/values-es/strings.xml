@@ -527,6 +527,8 @@
     <string name="ribbon_hide_navigation">Ocultar cuadernos y páginas</string>
     <string name="ribbon_show_navigation">Mostrar cuadernos y páginas</string>
     <string name="ribbon_no_tool">Ninguna herramienta</string>
+    <string name="ribbon_read_mode">Modo lectura</string>
+    <string name="ribbon_read_mode_on">Modo lectura activado, la página solo se desplaza</string>
     <string name="ribbon_account">Cuenta</string>
     <string name="ribbon_account_connected">Cuenta, conectada a un servidor</string>
     <string name="ribbon_account_unreachable">Cuenta, servidor inaccesible</string>

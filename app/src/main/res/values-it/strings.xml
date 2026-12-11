@@ -513,6 +513,8 @@
     <string name="ribbon_hide_navigation">Nascondi notebook e pagine</string>
     <string name="ribbon_show_navigation">Mostra notebook e pagine</string>
     <string name="ribbon_no_tool">Nessuno strumento</string>
+    <string name="ribbon_read_mode">Modalità lettura</string>
+    <string name="ribbon_read_mode_on">Modalità lettura attiva, la pagina scorre soltanto</string>
     <string name="ribbon_account">Account</string>
     <string name="ribbon_account_connected">Account, connesso a un server</string>
     <string name="ribbon_account_unreachable">Account, server irraggiungibile</string>

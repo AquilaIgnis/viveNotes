@@ -846,6 +846,7 @@ private fun NotesWorkspace(
     val tool by viewModel.tool.collectAsStateWithLifecycle()
     val pendingEquation by viewModel.pendingEquation.collectAsStateWithLifecycle()
     val drawWithFinger by viewModel.drawWithFinger.collectAsStateWithLifecycle()
+    val readMode by viewModel.readMode.collectAsStateWithLifecycle()
     val stylusButtons by viewModel.stylusButtons.collectAsStateWithLifecycle()
     val canvasUndoState by viewModel.canvasUndoState.collectAsStateWithLifecycle()
     val hasClipboard by viewModel.hasClipboard.collectAsStateWithLifecycle()
@@ -1358,6 +1359,8 @@ private fun NotesWorkspace(
                         showNavigationToggle = medium,
                         navigationVisible = navigationVisible,
                         onToggleNavigation = viewModel::toggleNavigation,
+                        readMode = readMode,
+                        onToggleReadMode = viewModel::toggleReadMode,
                         onOpenAccount = onOpenAccount,
                         accountConnected = accountConnected,
                         serverUnreachable = serverUnreachable,
@@ -2187,6 +2190,7 @@ private fun PageEditor(
         }
     }
     val pageInkArgb = LocalCanvasColors.current.paintedWith(state.pageStyle.backgroundArgb).text.toArgb()
+    val readMode by viewModel.readMode.collectAsStateWithLifecycle()
 
     EditorPane(
         title = state.title,
@@ -2318,6 +2322,7 @@ private fun PageEditor(
         onSetShapeFill = viewModel::setShapeFill,
         eraser = eraser,
         allowFinger = allowFinger,
+        readMode = readMode,
         hasClipboard = hasClipboard,
         // The pen in hand drew it, so the pen in hand decides the colour it is stored in.
         onStrokeFinished = { stroke ->
