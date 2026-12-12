@@ -15,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vivenotes.data.HighlighterSettings
 import com.vivenotes.data.PenKind
 import com.vivenotes.data.PenPreset
+import com.vivenotes.ui.editor.inkPageToView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -23,6 +24,51 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class InkCodecTest {
+
+    @Test
+    fun freehandToleranceRespondsToWidthZoomAndDensity() {
+        val thin = InkCodec.brushFor(PenPreset(thickness = PenPreset.MIN_THICKNESS))
+        val wide = InkCodec.brushFor(PenPreset(thickness = 4f))
+        fun tune(brush: Brush, zoom: Float, density: Float = 1f): Brush {
+            val transform = inkPageToView(zoom, density, scrollX = 310f, scrollY = 95f)
+            return InkCodec.brushForFreehand(brush, transform.mapRadius(1f))
+        }
+
+        assertEquals(0.0625f, tune(thin, 0.5f).epsilon, 0.00001f)
+        assertEquals(0.25f, tune(wide, 0.5f).epsilon, 0.00001f)
+        assertEquals(0.0625f, tune(wide, 1f, density = 2f).epsilon, 0.00001f)
+
+        val zoomed = tune(thin, 4f, density = 3f)
+        assertEquals(0.03125f, zoomed.epsilon, 0.00001f)
+        assertEquals(thin.size, zoomed.size, 0f)
+        assertEquals(thin.family, zoomed.family)
+        assertEquals(thin.colorIntArgb, zoomed.colorIntArgb)
+    }
+
+    @Test
+    fun smallCurvedStrokeKeepsItsRecordedToleranceOnReload() {
+        val pen = PenPreset(thickness = PenPreset.MIN_THICKNESS)
+        val defaultBrush = InkCodec.brushFor(pen)
+        val inputs = MutableStrokeInputBatch().apply {
+            add(InputToolType.STYLUS, 20f, 20f, 0L)
+            add(InputToolType.STYLUS, 21f, 20.5f, 8L)
+            add(InputToolType.STYLUS, 21.5f, 21.5f, 16L)
+            add(InputToolType.STYLUS, 21f, 22.5f, 24L)
+            add(InputToolType.STYLUS, 20f, 23f, 32L)
+        }.toImmutable()
+
+        val fineBrush = InkCodec.brushForFreehand(defaultBrush, pixelsPerPageUnit = 4f)
+        for (brush in listOf(defaultBrush, fineBrush)) {
+            val stroke = Stroke(brush, inputs)
+            val row = InkCodec.encode(stroke, pageId = "page", seq = 0, pen = pen, now = 1L)
+            val restored = checkNotNull(InkCodec.decode(row))
+
+            assertEquals(brush.epsilon, row.epsilon, 0f)
+            assertEquals(brush.epsilon, restored.brush.epsilon, 0f)
+            assertEquals(inputs.size, restored.inputs.size)
+            assertNotNull(restored.shape.computeBoundingBox())
+        }
+    }
 
     @Test
     fun calligraphyUsesAFixedBroadEdgeNibEvenWithPressureOff() {

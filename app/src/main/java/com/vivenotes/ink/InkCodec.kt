@@ -303,6 +303,19 @@ object InkCodec {
         ),
     )
 
+    /** Chooses the mesh tolerance once, in page units, before Ink starts modeling the stroke. */
+    internal fun brushForFreehand(brush: Brush, pixelsPerPageUnit: Float): Brush {
+        // Keep the tolerance small relative to the nominal width even at low zoom. The pixel
+        // budget adds detail when zoom or display density would magnify the mesh. The floor limits
+        // how much additional detail the screen scale alone can request.
+        val epsilon = minOf(
+            brush.epsilon,
+            brush.size / 16f,
+            (0.125f / pixelsPerPageUnit).coerceAtLeast(0.03125f),
+        )
+        return if (epsilon == brush.epsilon) brush else brush.copy(epsilon = epsilon)
+    }
+
     /**
      * A stroke finished with [brushForCanvas], back in [pen]'s own colour for storage.
      *
@@ -592,8 +605,7 @@ object InkCodec {
         ByteArrayInputStream(points).use { input -> StrokeInputBatch.decode(input) }
 
     /**
-     * Mesh tolerance in page units. Smaller means more triangles for the same stroke; a quarter of a
-     * dp is already finer than anything a screen can show at sane zoom.
+     * Default mesh tolerance in page units. Freehand capture can request finer geometry.
      */
     private const val EPSILON = 0.25f
 
