@@ -682,12 +682,14 @@ fun EditorPane(
      */
     val nonEmpty = remember { mutableStateMapOf<String, Boolean>() }
 
-    var spellingMenu by remember(pageId, spellingEnabled) { mutableStateOf<SpellingIssue?>(null) }
+    var spellingMenu by remember(pageId, spellingEnabled, readMode) { mutableStateOf<SpellingIssue?>(null) }
     LaunchedEffect(spellingIssues) {
         if (spellingMenu !in spellingIssues) spellingMenu = null
     }
     // Erasing the word clears its OCR issue. The guide stays at that place for the rewrite.
     var spellingGuide by remember(pageId, spellingEnabled) { mutableStateOf<SpellingGuide?>(null) }
+    // Read mode shows the page as written: no underlines, and the guide waits for writing to resume.
+    val shownGuide = spellingGuide.takeUnless { readMode }
 
     /**
      * What is selected on this page, across kinds.
@@ -1363,7 +1365,7 @@ fun EditorPane(
         // Provided so containers and the title read the page's colours, which may be nothing like
         // the shell's — a white page inside a dark app, or a page painted from the Page Color menu.
         CompositionLocalProvider(LocalCanvasColors provides canvas, LocalPageEditors provides pageEditors) {
-            val guideBackdrop = if (spellingGuide != null) {
+            val guideBackdrop = if (shownGuide != null) {
                 val pageLayer = rememberGraphicsLayer()
                 val inkLayer = rememberGraphicsLayer()
                 remember(pageLayer, inkLayer) { SpellingGuideBackdrop(pageLayer, inkLayer) }
@@ -1793,7 +1795,7 @@ fun EditorPane(
                         density = density.density,
                         modifier = Modifier.documentExtent(canvasSize),
                     )
-                    if (spellingEnabled) InkSpellingOverlay(
+                    if (spellingEnabled && !readMode) InkSpellingOverlay(
                         issues = spellingIssues, selected = spellingMenu, onSelect = { spellingMenu = it },
                         suggestions = spellingSuggestions, onShowGuide = { spellingGuide = it },
                         dismiss = { issue, all ->
@@ -2257,7 +2259,7 @@ fun EditorPane(
                     )
                 }
 
-            spellingGuide?.let { guide ->
+            shownGuide?.let { guide ->
                 SpellingGuideBubble(guide, pageToView = {
                     inkPageToView(zoom, density.density, horizontal.value.toFloat(), vertical.value.toFloat())
                 }, backdrop = guideBackdrop, onDismiss = { spellingGuide = null })

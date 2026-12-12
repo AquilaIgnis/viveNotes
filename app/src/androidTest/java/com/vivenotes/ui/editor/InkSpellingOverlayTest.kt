@@ -44,6 +44,7 @@ class InkSpellingOverlayTest {
     private var issues by mutableStateOf(listOf(issue))
     private var page by mutableStateOf("page")
     private var enabled by mutableStateOf(true)
+    private var readMode by mutableStateOf(false)
     private var drawing by mutableStateOf(false)
     private var erasing by mutableStateOf(false)
     private var zoom by mutableFloatStateOf(1f)
@@ -69,6 +70,7 @@ class InkSpellingOverlayTest {
                     spellingEnabled = enabled, spellingIssues = issues.filter { it.pageId == page },
                     spellingSuggestions = { withContext(Dispatchers.Default) { spelling.suggestions(it.word.text) } },
                     onDismissSpelling = { _, all -> dismissals += all },
+                    readMode = readMode,
                 )
             }
         }
@@ -134,6 +136,21 @@ class InkSpellingOverlayTest {
         guideClose.assertDoesNotExist()
         compose.runOnIdle { enabled = true }
         guideClose.assertDoesNotExist()
+    }
+
+    @Test fun readModeHidesTheUnderlineAndTheGuideUntilItEnds() {
+        val underline = compose.onNodeWithContentDescription(context.getString(R.string.spelling_word, "recieve"))
+        openEditor()
+        chooseGuide()
+        underline.assertExists()
+
+        compose.runOnIdle { readMode = true }
+        underline.assertDoesNotExist()
+        guideClose.assertDoesNotExist()
+
+        compose.runOnIdle { readMode = false }
+        underline.assertExists()
+        guideClose.assertIsDisplayed()
     }
 
     @Test fun scrollingMovesTheGuideBelowTheWordAtTheTopAndHidesItOffscreen() {
