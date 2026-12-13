@@ -484,9 +484,9 @@ private fun PageStroke.covers(point: InkPoint): Boolean = stroke.shape.computeCo
 /**
  * How far a probe reaches around the point it is asking about, in page units.
  *
- * A triangle needs area to intersect anything, and this is the mesh's own tolerance
- * (`InkCodec.EPSILON`) — smaller asks a question finer than the geometry was built to answer, and
- * larger starts reaching over the gap the eraser cut.
+ * A triangle needs area to intersect anything, and this is the coarsest mesh tolerance a stroke is
+ * built with (`InkCodec.EPSILON`) — smaller asks a question finer than that geometry was built to
+ * answer, and larger starts reaching over the gap the eraser cut.
  */
 private const val PROBE_REACH = 0.25f
 

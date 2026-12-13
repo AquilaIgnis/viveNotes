@@ -293,7 +293,7 @@ object InkCodec {
         colorIntArgb = pen.colorArgb,
         // Thickness is in page units, so a stroke is the same width on the page at any zoom.
         size = pen.thickness,
-        epsilon = EPSILON,
+        epsilon = penEpsilon(pen.thickness),
     )
 
     /** The wet brush must use the same resolved page colour as [CanvasInkPainter]. */
@@ -302,6 +302,25 @@ object InkCodec {
             colorArgb = automaticColorOr(pen.colorArgb, pen.colorFollowsTheme, canvasInkArgb),
         ),
     )
+
+    /**
+     * A pen's mesh tolerance: a sixteenth of its width, from the thinnest pen's value up to
+     * [EPSILON].
+     *
+     * A flat 0.25 dp is a quarter of the thinnest pen, and two pixels at 400% on a 2x screen, which
+     * is enough for small loops and round ends to show flat facets. A sixteenth gives every pen the
+     * fidelity a 4 dp pen already had, relative to its width.
+     *
+     * The width alone, never the zoom or the screen: the value is stored on the row and replayed on
+     * every device at every zoom, so one read from the view a stroke was drawn in would follow it
+     * everywhere. Rows written before this keep their 0.25.
+     *
+     * The sliding-window stabilizer uses it too, as the closest two smoothed points may be. A finer
+     * value keeps detail under a quarter of a dp, but the window, which is what a level sets, is the
+     * same.
+     */
+    private fun penEpsilon(thickness: Float): Float =
+        (thickness / 16f).coerceIn(PenPreset.MIN_THICKNESS / 16f, EPSILON)
 
     /**
      * A stroke finished with [brushForCanvas], back in [pen]'s own colour for storage.
@@ -592,8 +611,8 @@ object InkCodec {
         ByteArrayInputStream(points).use { input -> StrokeInputBatch.decode(input) }
 
     /**
-     * Mesh tolerance in page units. Smaller means more triangles for the same stroke; a quarter of a
-     * dp is already finer than anything a screen can show at sane zoom.
+     * Mesh tolerance in page units, and the coarsest any stroke is built with. Smaller means more
+     * triangles for the same stroke. Pens thinner than 4 dp go below it; see [penEpsilon].
      */
     private const val EPSILON = 0.25f
 
