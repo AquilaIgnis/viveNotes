@@ -15,7 +15,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vivenotes.data.HighlighterSettings
 import com.vivenotes.data.PenKind
 import com.vivenotes.data.PenPreset
-import com.vivenotes.ui.editor.inkPageToView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -26,29 +25,28 @@ import org.junit.runner.RunWith
 class InkCodecTest {
 
     @Test
-    fun freehandToleranceRespondsToWidthZoomAndDensity() {
-        val thin = InkCodec.brushFor(PenPreset(thickness = PenPreset.MIN_THICKNESS))
-        val wide = InkCodec.brushFor(PenPreset(thickness = 4f))
-        fun tune(brush: Brush, zoom: Float, density: Float = 1f): Brush {
-            val transform = inkPageToView(zoom, density, scrollX = 310f, scrollY = 95f)
-            return InkCodec.brushForFreehand(brush, transform.mapRadius(1f))
-        }
+    fun aPensMeshToleranceFollowsItsWidthAlone() {
+        fun epsilonOf(thickness: Float) = InkCodec.brushFor(PenPreset(thickness = thickness)).epsilon
 
-        assertEquals(0.0625f, tune(thin, 0.5f).epsilon, 0.00001f)
-        assertEquals(0.25f, tune(wide, 0.5f).epsilon, 0.00001f)
-        assertEquals(0.0625f, tune(wide, 1f, density = 2f).epsilon, 0.00001f)
-
-        val zoomed = tune(thin, 4f, density = 3f)
-        assertEquals(0.03125f, zoomed.epsilon, 0.00001f)
-        assertEquals(thin.size, zoomed.size, 0f)
-        assertEquals(thin.family, zoomed.family)
-        assertEquals(thin.colorIntArgb, zoomed.colorIntArgb)
+        assertEquals(0.0625f, epsilonOf(PenPreset.MIN_THICKNESS), 0f)
+        assertEquals(0.09375f, epsilonOf(PenPreset().thickness), 0f)
+        assertEquals(0.25f, epsilonOf(4f), 0f)
+        assertEquals(0.25f, epsilonOf(PenPreset.MAX_THICKNESS), 0f)
+        // The wet stroke is drawn with the canvas brush, and must mesh like the stroke that is stored.
+        assertEquals(
+            epsilonOf(PenPreset().thickness),
+            InkCodec.brushForCanvas(PenPreset(colorFollowsTheme = true), AndroidColor.WHITE).epsilon,
+            0f,
+        )
+        // A highlighter band is 6 dp or wider, so 0.25 was never coarse for it.
+        assertEquals(0.25f, InkCodec.brushFor(HighlighterSettings()).epsilon, 0f)
     }
 
     @Test
-    fun smallCurvedStrokeKeepsItsRecordedToleranceOnReload() {
+    fun aStoredStrokeKeepsTheToleranceItWasDrawnWith() {
+        // A row written before pens scaled their tolerance says 0.25, and comes back at 0.25 rather
+        // than at whatever the pen would choose today.
         val pen = PenPreset(thickness = PenPreset.MIN_THICKNESS)
-        val defaultBrush = InkCodec.brushFor(pen)
         val inputs = MutableStrokeInputBatch().apply {
             add(InputToolType.STYLUS, 20f, 20f, 0L)
             add(InputToolType.STYLUS, 21f, 20.5f, 8L)
@@ -57,8 +55,8 @@ class InkCodecTest {
             add(InputToolType.STYLUS, 20f, 23f, 32L)
         }.toImmutable()
 
-        val fineBrush = InkCodec.brushForFreehand(defaultBrush, pixelsPerPageUnit = 4f)
-        for (brush in listOf(defaultBrush, fineBrush)) {
+        val current = InkCodec.brushFor(pen)
+        for (brush in listOf(current, current.copy(epsilon = 0.25f))) {
             val stroke = Stroke(brush, inputs)
             val row = InkCodec.encode(stroke, pageId = "page", seq = 0, pen = pen, now = 1L)
             val restored = checkNotNull(InkCodec.decode(row))

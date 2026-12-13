@@ -1346,7 +1346,6 @@ private fun handleInk(
             event = inkEvent,
             view = view,
             brush = brush,
-            toView = transform,
             toWorld = toWorld,
             index = index,
             liveStroke = liveStroke,
@@ -1370,7 +1369,6 @@ private fun handleInkStroke(
     event: MotionEvent,
     view: InProgressStrokesView,
     brush: Brush,
-    toView: Matrix,
     toWorld: Matrix,
     index: Int,
     liveStroke: InProgressStrokeId?,
@@ -1399,8 +1397,7 @@ private fun handleInkStroke(
             // The view derives world → view for its own rendering from this matrix and from
             // `motionEventToViewTransform`, which is identity because the overlay is 1:1 with the
             // events it receives.
-            val freehandBrush = InkCodec.brushForFreehand(brush, toView.mapRadius(1f))
-            setLive(view.startStroke(event, pointerId, freehandBrush, toWorld), pointerId, ruledTo)
+            setLive(view.startStroke(event, pointerId, brush, toWorld), pointerId, ruledTo)
         }
         MotionEvent.ACTION_MOVE -> {
             val id = liveStroke ?: return false
