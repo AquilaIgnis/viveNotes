@@ -15,6 +15,30 @@ updates:
       # 1.29 added telemetry; see `onnxRuntime` in gradle/libs.versions.toml.
       - dependency-name: 'com.microsoft.onnxruntime:onnxruntime-android'
         versions: ['>= 1.29']
+      # Stable releases only. Dependabot offers pre-releases only for a dependency that is already
+      # on one, which these three are; Gradle has no "no pre-releases" switch, so each future
+      # line's alpha..rc range is listed. Inert once the pin is stable; add a line if one appears.
+      - dependency-name: 'androidx.compose.material3:*'
+        versions:
+          - '[1.5.0-alpha01,1.5.0)'
+          - '[1.6.0-alpha01,1.6.0)'
+          - '[1.7.0-alpha01,1.7.0)'
+          - '[1.8.0-alpha01,1.8.0)'
+          - '[1.9.0-alpha01,1.9.0)'
+      - dependency-name: 'androidx.compose.ui:*'
+        versions:
+          - '[1.12.0-alpha01,1.12.0)'
+          - '[1.13.0-alpha01,1.13.0)'
+          - '[1.14.0-alpha01,1.14.0)'
+          - '[1.15.0-alpha01,1.15.0)'
+          - '[1.16.0-alpha01,1.16.0)'
+          - '[1.17.0-alpha01,1.17.0)'
+      - dependency-name: 'androidx.ink:*'
+        versions:
+          - '[1.1.0-alpha01,1.1.0)'
+          - '[1.2.0-alpha01,1.2.0)'
+          - '[1.3.0-alpha01,1.3.0)'
+          - '[1.4.0-alpha01,1.4.0)'
     groups:
       minor-and-patch:
         patterns:
