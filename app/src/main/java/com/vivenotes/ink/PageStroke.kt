@@ -608,6 +608,17 @@ internal class CanvasInkPainter(
             stroke.copy(stroke.brush.copyWithColorIntArgb(resolved))
         }
     }
+
+    private val opaque = IdentityHashMap<Stroke, Stroke>()
+
+    /** [paint] without its alpha, for drawing into a highlighter layer. See [HighlighterLayers]. */
+    fun paintOpaque(pageStroke: PageStroke): Stroke {
+        val stroke = paint(pageStroke)
+        val argb = stroke.brush.colorIntArgb
+        val solid = HighlighterLayers.opaque(argb)
+        if (solid == argb) return stroke
+        return opaque.getOrPut(stroke) { stroke.copy(stroke.brush.copyWithColorIntArgb(solid)) }
+    }
 }
 
 internal fun List<PageStroke>.regroup(groups: Map<String, String?>): List<PageStroke> = map { stroke ->

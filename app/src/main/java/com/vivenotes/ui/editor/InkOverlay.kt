@@ -3,6 +3,7 @@ package com.vivenotes.ui.editor
 import android.graphics.DashPathEffect
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Path
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
@@ -71,6 +72,9 @@ import com.vivenotes.ink.InkPoint
 import com.vivenotes.ink.PageBounds
 import com.vivenotes.ink.PageStroke
 import com.vivenotes.ink.CanvasInkPainter
+import com.vivenotes.ink.HighlighterLayers
+import com.vivenotes.ink.isHighlighter
+import com.vivenotes.ink.laysHighlighterInk
 import com.vivenotes.ink.Ruler
 import com.vivenotes.ink.RulerSide
 import com.vivenotes.ink.TableBounds
@@ -278,6 +282,8 @@ internal fun InkOverlay(
     // See [CanvasInkPainter].
     val canvasInkArgb = LocalCanvasColors.current.text.toArgb()
     val inkPainter = remember(strokes, canvasInkArgb) { CanvasInkPainter(canvasInkArgb) }
+    // Which way a highlighter layer blends against the page; see HighlighterLayers.
+    val canvasIsDark = LocalCanvasColors.current.isDark
 
     // Read inside callbacks that outlive the composition that created them.
     val currentBrush by rememberUpdatedState(brush)
@@ -581,24 +587,70 @@ internal fun InkOverlay(
                 // StateFlow collector and another composition to deliver the same list.
                 val composedStrokes = currentStrokes
                 val dryStrokes = liveErasedStrokes ?: (currentDrawStrokes?.invoke() ?: composedStrokes)
-                dryStrokes.forEach { pageStroke ->
-                    val moving = pageStroke.projectionKey in currentSelection?.projections.orEmpty()
-                    // A stroke being dragged is exempt: the preview transform moves it, so where it
-                    // sits now says nothing about where this frame will put it.
-                    if (!moving && visible != null && pageStroke.isOutside(visible)) return@forEach
+                val selected = currentSelection?.projections.orEmpty()
+                // Points strokeMatrix at where this stroke lands in the view, or answers false when
+                // it cannot be seen. A stroke being dragged is exempt from the cull: the preview
+                // transform moves it, so where it sits now says nothing about where this frame will
+                // put it. [viewBounds], when given, receives the stroke's rectangle in the view.
+                fun place(pageStroke: PageStroke, viewBounds: RectF? = null): Boolean {
+                    val moving = pageStroke.projectionKey in selected
+                    if (!moving && visible != null && pageStroke.isOutside(visible)) return false
                     strokeMatrix.set(matrix)
                     if (moving) lassoGesture.applyPreview(strokeMatrix)
+                    if (viewBounds != null) {
+                        val bounds = pageStroke.pageBounds ?: return false
+                        viewBounds.set(bounds.left, bounds.top, bounds.right, bounds.bottom)
+                        strokeMatrix.mapRect(viewBounds)
+                    }
                     strokeMatrix.preTranslate(pageStroke.offsetX, pageStroke.offsetY)
                     strokeMatrix.preScale(pageStroke.scaleX, pageStroke.scaleY)
+                    return true
+                }
+
+                // Highlighters first: under the rest of the ink, a layer per colour. See
+                // HighlighterLayers. A straight band of highlighter ink joins its colour's layer,
+                // so it previews where it will lie once it is one of them.
+                val band = straightStroke.band?.takeIf { straightRevision >= 0 }
+                val bandHighlights = band?.brush?.laysHighlighterInk == true
+                val highlighters = HighlighterPass()
+                val strokeBounds = RectF()
+                dryStrokes.forEach { pageStroke ->
+                    if (!pageStroke.isHighlighter || !place(pageStroke, strokeBounds)) return@forEach
+                    highlighters.add(
+                        colorArgb = inkPainter.paint(pageStroke).brush.colorIntArgb,
+                        stroke = inkPainter.paintOpaque(pageStroke),
+                        toView = strokeMatrix,
+                        viewBounds = strokeBounds,
+                    )
+                }
+                if (band != null && bandHighlights) {
+                    band.shape.computeBoundingBox()?.let { box ->
+                        strokeBounds.set(box.xMin, box.yMin, box.xMax, box.yMax)
+                        matrix.mapRect(strokeBounds)
+                        val argb = band.brush.colorIntArgb
+                        val solid = band.brush.copyWithColorIntArgb(HighlighterLayers.opaque(argb))
+                        highlighters.add(
+                            colorArgb = argb,
+                            stroke = band.copy(solid),
+                            toView = matrix,
+                            viewBounds = strokeBounds,
+                        )
+                    }
+                }
+                highlighters.draw(native, renderer, canvasIsDark)
+
+                dryStrokes.forEach { pageStroke ->
+                    if (pageStroke.isHighlighter || !place(pageStroke)) return@forEach
                     val checkpoint = native.save()
                     native.concat(strokeMatrix)
-                    // The only place the canvas colour reaches the ink. The stroke itself is
-                    // untouched, so its projection key still matches what the selection holds.
+                    // With the highlighter pass above, the only place the canvas colour reaches the
+                    // ink. The stroke itself is untouched, so its projection key still matches what
+                    // the selection holds.
                     renderer.draw(native, inkPainter.paint(pageStroke), strokeMatrix)
                     native.restoreToCount(checkpoint)
                 }
                 // Over the finished ink, where the band will lie once it is one of them.
-                straightStroke.band?.takeIf { straightRevision >= 0 }?.let { band ->
+                if (band != null && !bandHighlights) {
                     val checkpoint = native.save()
                     native.concat(matrix)
                     renderer.draw(native, band, matrix)

@@ -3,11 +3,13 @@ package com.vivenotes.ui.editor
 import android.graphics.Matrix
 import android.view.InputDevice
 import android.view.MotionEvent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.toPixelMap
@@ -45,6 +47,8 @@ import com.vivenotes.ink.InkPoint
 import com.vivenotes.ink.PageStroke
 import com.vivenotes.data.RulerKind
 import com.vivenotes.ink.Ruler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +61,10 @@ import com.vivenotes.model.PageSpace
 import com.vivenotes.model.SpaceCut
 import com.vivenotes.model.ink.seedSegments
 import com.vivenotes.model.ink.ShapeKind
+import com.vivenotes.ui.theme.CanvasColors
+import com.vivenotes.ui.theme.DarkCanvasColors
+import com.vivenotes.ui.theme.LightCanvasColors
+import com.vivenotes.ui.theme.LocalCanvasColors
 import com.vivenotes.ui.theme.ViveNotesTheme
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -1014,6 +1022,138 @@ class InkOverlayTest {
             add(InputToolType.UNKNOWN, x, y, index * 10L)
         }
     }.toImmutable()
+
+    // -----------------------------------------------------------------------------------------
+    // Highlighter layers
+    // -----------------------------------------------------------------------------------------
+
+    /** Two strokes of one highlighter that cross make one flat band, not a darker patch. */
+    @Test
+    fun crossingHighlightersStayOneFlatBand() {
+        setInkOnCanvas(
+            listOf(
+                highlighter("across", 100f to 200f, 500f to 200f),
+                highlighter("down", 300f to 50f, 300f to 350f),
+            ),
+            LightCanvasColors,
+        )
+        val pixels = capturePixels()
+        val alone = pixels[150, 200]
+        assertTrue("the highlighter was not drawn: $alone", alone.blue < 0.85f)
+        assertColorsClose("the crossing darkened", alone, pixels[300, 200])
+    }
+
+    /** Pen ink written before a highlighter keeps its colour: the highlighter goes under it. */
+    @Test
+    fun aHighlighterGoesUnderPenInkWrittenBeforeIt() {
+        setInkOnCanvas(
+            listOf(
+                PageStroke(
+                    "pen",
+                    Stroke(
+                        Brush.createWithColorIntArgb(
+                            family = StockBrushes.marker(StockBrushes.MarkerVersion.V1),
+                            colorIntArgb = android.graphics.Color.BLACK,
+                            size = 12f,
+                            epsilon = 0.25f,
+                        ),
+                        strokeInputs(100f to 200f, 500f to 200f),
+                    ),
+                ),
+                highlighter("over", 300f to 50f, 300f to 350f),
+            ),
+            LightCanvasColors,
+        )
+        assertDark("the highlighter tinted the pen ink", capturePixels()[300, 200])
+    }
+
+    /**
+     * What lies under the overlay — a text box's glyphs, a picture — keeps its dark marks. The black
+     * square stands in for them: it is drawn by a sibling under the overlay, as the page is.
+     */
+    @Test
+    fun aHighlighterKeepsWhatLiesUnderTheOverlayDark() {
+        setInkOnCanvas(listOf(highlighter("over", 100f to 200f, 500f to 200f)), LightCanvasColors) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawRect(Color.Black, topLeft = Offset(250f, 150f), size = Size(100f, 100f))
+            }
+        }
+        val pixels = capturePixels()
+        assertTrue("the highlighter was not drawn beside it", pixels[150, 200].blue < 0.85f)
+        assertDark("the highlighter tinted what lies under it", pixels[300, 200])
+    }
+
+    /** On a dark canvas a highlighter lightens. Darkening there would leave the canvas as it was. */
+    @Test
+    fun aHighlighterShowsOnADarkCanvas() {
+        setInkOnCanvas(listOf(highlighter("over", 100f to 200f, 500f to 200f)), DarkCanvasColors)
+        val pixel = capturePixels()[300, 200]
+        assertTrue(
+            "the highlighter vanished on the dark canvas: $pixel",
+            pixel.red > DarkCanvasColors.background.red + 0.2f,
+        )
+    }
+
+    private fun highlighter(id: String, vararg points: Pair<Float, Float>) = PageStroke(
+        id,
+        Stroke(InkCodec.brushFor(HighlighterSettings(thickness = 40)), strokeInputs(*points)),
+        brushFamily = InkCodec.FAMILY_HIGHLIGHTER,
+    )
+
+    /**
+     * [pageStrokes] on a canvas of [canvas]'s colours, with [underlay] drawn beneath the overlay.
+     *
+     * The backdrop and the colours the overlay reads have to agree, as they do in the editor: a
+     * highlighter blends one way on a light canvas and the other on a dark one.
+     */
+    private fun setInkOnCanvas(
+        pageStrokes: List<PageStroke>,
+        canvas: CanvasColors,
+        underlay: @Composable () -> Unit = {},
+    ) {
+        compose.setContent {
+            ViveNotesTheme {
+                CompositionLocalProvider(LocalCanvasColors provides canvas) {
+                    Box(Modifier.fillMaxSize().background(canvas.background)) {
+                        underlay()
+                        InkOverlay(
+                            strokes = pageStrokes,
+                            lassoGesture = remember { LassoGesture() },
+                            brush = null,
+                            erasing = false,
+                            lassoing = false,
+                            shaping = null,
+                            eraser = EraserSettings(),
+                            allowFinger = true,
+                            pageToView = { Matrix() },
+                            onStrokeFinished = {},
+                            onPartialErase = {},
+                            onObjectErase = {},
+                            onMoveSelection = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    /** The screen under the overlay, page units being pixels here. */
+    private fun capturePixels() = compose.onNodeWithTag(INK_OVERLAY_TAG).captureToImage().toPixelMap()
+
+    /** Near black and still grey: the light canvas's own ink is #1B1B1B, not pure black. */
+    private fun assertDark(message: String, color: Color) = assertTrue(
+        "$message: $color",
+        color.red < 0.15f && color.green < 0.15f && color.blue < 0.15f,
+    )
+
+    private fun assertColorsClose(message: String, expected: Color, actual: Color) = assertTrue(
+        "$message: $expected became $actual",
+        abs(expected.red - actual.red) < 0.02f &&
+            abs(expected.green - actual.green) < 0.02f &&
+            abs(expected.blue - actual.blue) < 0.02f,
+    )
 
     @Test
     fun lassoSelectsThenMovesInkWhenFingerInputIsEnabled() {

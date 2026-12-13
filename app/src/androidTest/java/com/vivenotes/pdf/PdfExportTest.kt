@@ -12,6 +12,7 @@ import androidx.ink.strokes.Stroke
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.vivenotes.data.HighlighterSettings
 import com.vivenotes.data.InkPageLoader
 import com.vivenotes.data.NotesRepository
 import com.vivenotes.data.PageLoad
@@ -513,6 +514,74 @@ class PdfExportTest {
                 val color = pixel(x, y)
                 assertTrue("a wall was left empty", Color.blue(color) > Color.red(color) + 100)
             }
+        }
+        requireNotNull(exporter.preview(plan, 0, plan.paper.widthPoints)).let { bitmap ->
+            try { check(bitmap) } finally { bitmap.recycle() }
+        }
+        write(plan)
+        openPdf { pdf ->
+            pdf.openPage(0).use { page ->
+                val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                try {
+                    bitmap.eraseColor(Color.WHITE)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    check(bitmap)
+                } finally { bitmap.recycle() }
+            }
+        }
+    }
+
+    /**
+     * Highlighters export the way the screen draws them: two that cross are one flat band, and pen
+     * ink written before a highlighter is not tinted by it.
+     */
+    @Test
+    fun highlightersExportAsOneFlatBandUnderThePen() = runBlocking {
+        val highlightedPage = repository.createPage(sectionId, "Highlighted")
+        repository.saveDoc(highlightedPage, PageDoc(
+            style = PageStyle(paper = PaperSize.A4, hideTitle = true, ruleLines = RuleLines.None),
+        ))
+        val pen = PEN.copy(thickness = 12f)
+        val highlighter = HighlighterSettings(thickness = 40)
+        fun line(brush: androidx.ink.brush.Brush, x0: Float, y0: Float, x1: Float, y1: Float) = Stroke(
+            brush = brush,
+            inputs = MutableStrokeInputBatch().apply {
+                add(InputToolType.UNKNOWN, x0, y0, 0L)
+                add(InputToolType.UNKNOWN, x1, y1, 10L)
+            }.toImmutable(),
+        )
+        repository.addStroke(
+            InkCodec.encode(line(InkCodec.brushFor(pen), 100f, 300f, 400f, 300f), highlightedPage, 0, pen, now = 1L)
+                .copy(id = "pen"),
+        )
+        listOf(
+            Triple("down", 0, line(InkCodec.brushFor(highlighter), 250f, 150f, 250f, 450f)),
+            Triple("across", 1, line(InkCodec.brushFor(highlighter), 150f, 200f, 350f, 200f)),
+        ).forEach { (id, seq, stroke) ->
+            repository.addStroke(
+                InkCodec.encode(stroke, highlightedPage, seq + 1, highlighter, now = 2L + seq).copy(id = id),
+            )
+        }
+        val plan = exporter.plan(
+            PdfExportRequest(highlightedPage, sectionId, PdfExportOptions(includeRuling = false)),
+        )
+        fun check(bitmap: Bitmap) {
+            val scale = bitmap.width / plan.paper.widthDp
+            fun pixel(x: Float, y: Float) = bitmap.getPixel((x * scale).roundToInt(), (y * scale).roundToInt())
+            val alone = pixel(250f, 400f)
+            assertTrue("the highlighter is missing", Color.blue(alone) < Color.red(alone) - 60)
+            val crossing = pixel(250f, 200f)
+            assertTrue(
+                "the crossing darkened: ${Integer.toHexString(alone)} became ${Integer.toHexString(crossing)}",
+                listOf(Color::red, Color::green, Color::blue).all { channel ->
+                    kotlin.math.abs(channel(alone) - channel(crossing)) <= 6
+                },
+            )
+            val penUnder = pixel(250f, 300f)
+            assertTrue(
+                "the highlighter tinted the pen ink: ${Integer.toHexString(penUnder)}",
+                Color.red(penUnder) < 64 && Color.green(penUnder) < 64 && Color.blue(penUnder) < 64,
+            )
         }
         requireNotNull(exporter.preview(plan, 0, plan.paper.widthPoints)).let { bitmap ->
             try { check(bitmap) } finally { bitmap.recycle() }

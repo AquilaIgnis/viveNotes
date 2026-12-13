@@ -53,6 +53,8 @@ data class PdfCanvasColors(
     val secondaryTextArgb: Int,
     val accentArgb: Int,
     val codeBackgroundArgb: Int,
+    /** A page dark enough to take light ink, where a highlighter lightens rather than darkens. */
+    val isDark: Boolean,
 ) {
     companion object {
         /** The app's light primary — `ui/theme/Theme.kt`. Bullets, numbering and quote rules. */
@@ -69,6 +71,7 @@ data class PdfCanvasColors(
                 // On screen this is white at 7%, which is invisible on paper. Inverted with the
                 // canvas, so a code block reads as a block on either.
                 codeBackgroundArgb = if (canvas.isDark) 0x12FFFFFF else 0x14000000,
+                isDark = canvas.isDark,
             )
         }
     }

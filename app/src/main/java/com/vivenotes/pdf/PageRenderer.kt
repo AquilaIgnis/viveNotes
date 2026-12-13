@@ -20,8 +20,11 @@ import com.vivenotes.graph.GraphFrame
 import com.vivenotes.graph.GraphPainter
 import com.vivenotes.graph.function
 import com.vivenotes.graph.originalFunction
+import com.vivenotes.ink.HighlighterLayers
 import com.vivenotes.ink.InkBounds
+import com.vivenotes.ink.PageStroke
 import com.vivenotes.ink.StrokeOutlines
+import com.vivenotes.ink.isHighlighter
 import com.vivenotes.model.Outline
 import com.vivenotes.model.RuleLines
 import com.vivenotes.model.ink.LineType
@@ -177,10 +180,35 @@ class PageRenderer(private val metrics: DisplayMetrics) {
         }
 
         // Ink last, as it is on screen: a stroke is drawn over whatever it was written across.
-        page.groups.forEach { group ->
+        // Highlighters go down first, a layer per colour, as they do on screen. See
+        // HighlighterLayers.
+        val inked = page.groups.filter { group ->
             val shift = plan.shiftFor(group.id)
-            if (!group.bounds.translated(shift.dx, shift.dy).overlaps(visible)) return@forEach
-            group.strokes.forEach { stroke -> drawStroke(canvas, stroke, page.colors.textArgb, shift) }
+            group.bounds.translated(shift.dx, shift.dy).overlaps(visible)
+        }
+        val highlighters = LinkedHashMap<Int, MutableList<Pair<PageStroke, PdfShift>>>()
+        inked.forEach { group ->
+            val shift = plan.shiftFor(group.id)
+            group.strokes.forEach { stroke ->
+                if (!stroke.isHighlighter) return@forEach
+                val colorArgb = inkColor(stroke, page.colors.textArgb)
+                highlighters.getOrPut(colorArgb, ::ArrayList) += stroke to shift
+            }
+        }
+        highlighters.forEach { (colorArgb, strokes) ->
+            val layerPaint = HighlighterLayers.layerPaint(colorArgb, page.colors.isDark)
+            val checkpoint = canvas.saveLayer(null, layerPaint)
+            strokes.forEach { (stroke, shift) ->
+                drawStroke(canvas, stroke, HighlighterLayers.opaque(colorArgb), shift)
+            }
+            canvas.restoreToCount(checkpoint)
+        }
+        inked.forEach { group ->
+            val shift = plan.shiftFor(group.id)
+            group.strokes.forEach { stroke ->
+                if (stroke.isHighlighter) return@forEach
+                drawStroke(canvas, stroke, inkColor(stroke, page.colors.textArgb), shift)
+            }
         }
     }
 
@@ -198,18 +226,8 @@ class PageRenderer(private val metrics: DisplayMetrics) {
      * Overlapping outlines inside one stroke are filled once by the winding rule, which is also what
      * stops a translucent highlighter doubling its alpha where it crosses itself.
      */
-    private fun drawStroke(
-        canvas: Canvas,
-        stroke: com.vivenotes.ink.PageStroke,
-        canvasInkArgb: Int,
-        shift: PdfShift,
-    ) {
-        val brush = stroke.stroke.brush
-        fill.color = automaticColorOr(
-            stored = brush.colorIntArgb,
-            followsTheme = stroke.colorFollowsTheme,
-            canvasInk = canvasInkArgb,
-        )
+    private fun drawStroke(canvas: Canvas, stroke: PageStroke, colorArgb: Int, shift: PdfShift) {
+        fill.color = colorArgb
         scratchMatrix.setScale(stroke.scaleX, stroke.scaleY)
         scratchMatrix.postTranslate(stroke.offsetX + shift.dx, stroke.offsetY + shift.dy)
         // A piece of erased ink has no outlines of its own, so it is filled from its outlined copy.
@@ -221,6 +239,13 @@ class PageRenderer(private val metrics: DisplayMetrics) {
             canvas.drawPath(path, fill)
         }
     }
+
+    /** What [stroke] is painted with on this page: its own colour, or the page's ink if automatic. */
+    private fun inkColor(stroke: PageStroke, canvasInkArgb: Int): Int = automaticColorOr(
+        stored = stroke.stroke.brush.colorIntArgb,
+        followsTheme = stroke.colorFollowsTheme,
+        canvasInk = canvasInkArgb,
+    )
 
     // --- text --------------------------------------------------------------------------------
 

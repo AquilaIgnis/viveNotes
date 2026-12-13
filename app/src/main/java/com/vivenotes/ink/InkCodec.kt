@@ -66,7 +66,7 @@ object InkCodec {
     private const val FAMILY_PRESSURE_PEN = "pressure-pen"
     private const val FAMILY_MARKER = "marker"
     private const val FAMILY_DASHED = "dashed-line"
-    private const val FAMILY_HIGHLIGHTER = "highlighter"
+    internal const val FAMILY_HIGHLIGHTER = "highlighter"
     private const val FAMILY_CALLIGRAPHY_PREFIX = "calligraphy-v1-p"
     private const val CALLIGRAPHY_V1_MAX_PRESSURE = 5
 
