@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
                 maySeedStarter = { app.syncAccounts.maySeedStarter() },
                 systemClipboard = app.systemClipboard,
                 spelling = app.handwritingSpelling,
+                lastPageStore = app.lastPage,
             ),
         )[NotesViewModel::class.java]
 

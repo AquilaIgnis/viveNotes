@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +55,7 @@ import com.vivenotes.data.db.PageEntity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.flow.first
 
 enum class PageSort(@param:StringRes val label: Int) {
     Manual(R.string.pages_sort_manual),
@@ -124,6 +126,17 @@ fun PageListPane(
         if (sort != PageSort.Manual || live == optimistic || live.toSet() != optimistic.toSet()) {
             dragOrder = null
         }
+    }
+
+    // A page opened from outside the list — the one the last launch settled on, say, far down a long
+    // section, or a search result — is scrolled to. A row tapped is already in view, so the list
+    // stays where it is.
+    val selectedIndex = shown.indexOfFirst { it.id == selectedPageId }
+    LaunchedEffect(selectedPageId, selectedIndex >= 0) {
+        if (selectedIndex < 0) return@LaunchedEffect
+        // The list as laid out with that page in it, not a frame from before its rows arrived.
+        val layout = snapshotFlow { listState.layoutInfo }.first { it.totalItemsCount > selectedIndex }
+        if (layout.visibleItemsInfo.none { it.index == selectedIndex }) listState.scrollToItem(selectedIndex)
     }
 
     Column(

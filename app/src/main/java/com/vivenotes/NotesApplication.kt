@@ -14,10 +14,12 @@ import com.vivenotes.data.DeletionPurgeWorker
 import com.vivenotes.data.EditorDefaultsStore
 import com.vivenotes.data.ImageTextIndexer
 import com.vivenotes.data.InkTextIndexer
+import com.vivenotes.data.LastPageStore
 import com.vivenotes.data.NotesRepository
 import com.vivenotes.data.NotebookTransferManager
 import com.vivenotes.data.OnlineImageSearch
 import com.vivenotes.data.PenSettingsStore
+import com.vivenotes.data.PreferencesLastPageStore
 import com.vivenotes.data.ReviewPrompt
 import com.vivenotes.data.SystemClipboardContent
 import com.vivenotes.data.VideoThumbnailStore
@@ -92,6 +94,9 @@ class NotesApplication : Application() {
     val fileImporter: FileImporter by lazy { FileImporter(this) }
     val editorDefaults: EditorDefaultsStore by lazy { EditorDefaultsStore(this) }
     val viewSettings: ViewSettingsStore by lazy { ViewSettingsStore(this) }
+
+    /** The page this device opens on at launch. */
+    val lastPage: LastPageStore by lazy { PreferencesLastPageStore(this) }
     val handwritingSpelling by lazy { HandwritingSpelling(this) }
     val penSettings: PenSettingsStore by lazy { PenSettingsStore(this) }
     val aiModels: AiModelStore by lazy { AiModelStore(this) }

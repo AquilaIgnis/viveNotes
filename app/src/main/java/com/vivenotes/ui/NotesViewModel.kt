@@ -45,6 +45,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import android.net.Uri
 import android.util.Log
 import com.vivenotes.data.LiveSpellingMarks
@@ -76,6 +77,8 @@ import com.vivenotes.data.EditorDefaultsStore
 import com.vivenotes.data.EraserMode
 import com.vivenotes.data.EraserSettings
 import com.vivenotes.data.LassoSettings
+import com.vivenotes.data.LastPage
+import com.vivenotes.data.LastPageStore
 import com.vivenotes.data.HighlighterSettings
 import com.vivenotes.data.NotesRepository
 import com.vivenotes.data.NotebookTransferManager
@@ -558,6 +561,11 @@ class NotesViewModel(
     /** Where another app's copy is read into blocks — HTML up to megabytes, so off the main thread. */
     private val pasteDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val spelling: HandwritingSpelling? = null,
+    /**
+     * The page the last run settled on, opened at launch in place of the first, and where the one
+     * this run settles on is written. Null always opens the first page and remembers nothing.
+     */
+    private val lastPageStore: LastPageStore? = null,
 ) : ViewModel() {
 
     private val inkPageLoader = InkPageLoader(repository, inkDispatcher)
@@ -1041,6 +1049,9 @@ class NotesViewModel(
      */
     private var pendingPageId: String? = null
 
+    /** Picks the page to reopen next launch; null until the remembered one is read, or with no store. */
+    private var lastPage: LastPageTracker? = null
+
     /** Last measured (viewport, canvas) width in dp, for [zoomToPageWidth]. */
     private var canvasWidths: Pair<Float, Float> = 0f to 0f
 
@@ -1063,12 +1074,32 @@ class NotesViewModel(
                 }
             }
 
+            // Read before the tree, whose first list decides where the launch lands.
+            var reopen = lastPageStore?.load()
+            lastPageStore?.let { store -> trackLastPage(store, remembered = reopen) }
+
             repository.observeTree()
                 .onEach { tree ->
                     _uiState.value = _uiState.value.copy(tree = tree, loading = false)
-                    // Land on something real on first launch rather than an empty editor.
+                    // Land on something real at launch rather than an empty editor: the section of
+                    // the page the last run settled on, whose page opens once its pages arrive.
+                    // Without one — never set, or its section since deleted or its notebook closed —
+                    // the first notebook's first section and, in turn, its first page.
                     if (selectedSection.value == null) {
-                        tree.firstOrNull()?.liveSections?.firstOrNull()?.let { selectSection(it.id) }
+                        val last = reopen?.takeIf { page ->
+                            tree.any { notebook -> notebook.liveSections.any { it.id == page.sectionId } }
+                        }
+                        // Only the launch reopens it: landing here again later, once the open
+                        // section has been deleted, goes to the first section.
+                        reopen = null
+                        if (last != null) {
+                            // Dropped by the pages flow if the page has been deleted since, which
+                            // leaves its section's first page open.
+                            pendingPageId = last.pageId
+                            selectSection(last.sectionId)
+                        } else {
+                            tree.firstOrNull()?.liveSections?.firstOrNull()?.let { selectSection(it.id) }
+                        }
                     }
                 }
                 .launchIn(this)
@@ -1134,6 +1165,11 @@ class NotesViewModel(
             edits
                 .debounce(AUTOSAVE_DELAY_MS)
                 .onEach { persist() }
+                .launchIn(this)
+
+            // Not debounced: an edit makes the open page the one to reopen at once.
+            edits
+                .onEach { lastPage?.edited(_uiState.value.selectedPageId) }
                 .launchIn(this)
         }
     }
@@ -1497,6 +1533,34 @@ class NotesViewModel(
             }
             publishInk(pageId, ink)
             if (openingPageId == pageId) _inkReadyPageId.value = pageId
+        }
+    }
+
+    /**
+     * Follows the open page, so the one settled on — kept open [LastPageTracker.DELAY_MILLIS] or
+     * edited — is written to [store] for the next launch. Clicking through pages writes nothing.
+     */
+    private fun trackLastPage(store: LastPageStore, remembered: LastPage?) {
+        val tracker = LastPageTracker(viewModelScope, remembered) { page -> rememberLastPage(store, page) }
+        lastPage = tracker
+        _uiState
+            .map { state ->
+                val pageId = state.selectedPageId ?: return@map null
+                state.selectedSectionId?.let { sectionId -> LastPage(sectionId, pageId) }
+            }
+            .distinctUntilChanged()
+            .onEach(tracker::opened)
+            .launchIn(viewModelScope)
+    }
+
+    /** Once per page settled on, never per click; a failed write leaves the earlier page for next launch. */
+    private fun rememberLastPage(store: LastPageStore, page: LastPage) {
+        viewModelScope.launch {
+            try {
+                store.save(page)
+            } catch (failure: IOException) {
+                Log.w("LastPage", "Could not remember the last page", failure)
+            }
         }
     }
 
@@ -4593,6 +4657,7 @@ class NotesViewModel(
 
     /** One step in either direction: [applied] true replays the action, false takes it back. */
     private fun applyHistoryEntry(entry: CanvasHistoryEntry, applied: Boolean) {
+        lastPage?.edited(_uiState.value.selectedPageId)
         when (entry) {
             is CanvasHistoryEntry.Ink -> {
                 _strokes.value = if (applied) entry.after else entry.before
@@ -4726,6 +4791,9 @@ class NotesViewModel(
      * started and its after moves forward, which makes a slider one undo rather than one per step.
      */
     private fun pushHistory(pageId: String, entry: CanvasHistoryEntry) {
+        // Every action Undo can take back is the user working on this page — ink included, which
+        // never goes through the autosave signal.
+        lastPage?.edited(pageId)
         // Being collected into one action. Nothing else may happen yet — in particular the redo
         // branch must not be dropped and the buttons must not be republished until the whole action
         // has landed, or a half-built composite would already be on the ring.
@@ -5167,6 +5235,7 @@ class NotesViewModel(
     fun renamePage(pageId: String, title: String) {
         if (_uiState.value.selectedPageId == pageId) {
             _uiState.value = _uiState.value.copy(title = title)
+            lastPage?.edited(pageId)
         }
         viewModelScope.launch { repository.renamePage(pageId, title) }
     }
@@ -5400,6 +5469,7 @@ class NotesViewModel(
             maySeedStarter: (suspend () -> Boolean)? = null,
             systemClipboard: CanvasClipboardSource? = null,
             spelling: HandwritingSpelling? = null,
+            lastPageStore: LastPageStore? = null,
         ) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
@@ -5417,6 +5487,7 @@ class NotesViewModel(
                     maySeedStarter = maySeedStarter,
                     systemClipboard = systemClipboard,
                     spelling = spelling,
+                    lastPageStore = lastPageStore,
                 ) as T
         }
     }
