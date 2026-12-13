@@ -299,6 +299,11 @@ fun EditorPane(
      */
     onZoomPinched: (Float) -> Unit = {},
     onZoomCommitted: () -> Unit = {},
+    /**
+     * Two fingers tapped twice anywhere on the page: the page's undo. Not called in [readMode],
+     * where nothing on the page changes. See [detectTwoFingerDoubleTap].
+     */
+    onTwoFingerDoubleTap: () -> Unit = {},
     onTitleChange: (String) -> Unit,
     outlines: List<OutlineBox>,
     pageRevision: Int,
@@ -1130,6 +1135,8 @@ fun EditorPane(
     val currentZoom = rememberUpdatedState(zoom)
     val currentOnZoomPinched = rememberUpdatedState(onZoomPinched)
     val currentOnZoomCommitted = rememberUpdatedState(onZoomCommitted)
+    val currentOnTwoFingerDoubleTap = rememberUpdatedState(onTwoFingerDoubleTap)
+    val currentReadMode = rememberUpdatedState(readMode)
 
     /**
      * Where the ruler is lying. Transient, and page-scoped in units only, not in ownership: it stays
@@ -1260,6 +1267,12 @@ fun EditorPane(
                         currentOnZoomCommitted.value()
                     },
                 )
+            }
+            // After the pinch on the same node, so a pinch under way is not also a tap.
+            .pointerInput(Unit) {
+                detectTwoFingerDoubleTap {
+                    if (!currentReadMode.value) currentOnTwoFingerDoubleTap.value()
+                }
             },
     ) {
         // The window onto the page, in page units: what the user can see at this zoom.

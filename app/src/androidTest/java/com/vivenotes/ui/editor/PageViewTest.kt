@@ -82,6 +82,8 @@ class PageViewTest {
     private var pasted: InkPoint? = null
     private var pinched: Float? = null
     private var committed = 0
+    private var undone = 0
+    private val readMode = mutableStateOf(false)
     private val hasClipboard = mutableStateOf(false)
     private val textArmed = mutableStateOf(true)
     private val commands = MutableSharedFlow<FormatCommand>(extraBufferCapacity = 4)
@@ -96,11 +98,14 @@ class PageViewTest {
         shapes: List<Outline.Shape> = emptyList(),
         hasClipboard: Boolean = false,
         textArmed: Boolean = true,
+        readMode: Boolean = false,
     ) {
         created = null
         pasted = null
         pinched = null
         committed = 0
+        undone = 0
+        this.readMode.value = readMode
         this.hasClipboard.value = hasClipboard
         this.textArmed.value = textArmed
         this.style.value = style
@@ -128,6 +133,7 @@ class PageViewTest {
                             this.zoom.floatValue = it
                         },
                         onZoomCommitted = { committed++ },
+                        onTwoFingerDoubleTap = { undone++ },
                         onTitleChange = {},
                         outlines = this.outlines.value,
                         pageRevision = 0,
@@ -148,6 +154,7 @@ class PageViewTest {
                         hasClipboard = this.hasClipboard.value,
                         onPaste = { pasted = it },
                         showPrintMargins = false,
+                        readMode = this.readMode.value,
                     )
                 }
             }
@@ -336,6 +343,83 @@ class PageViewTest {
 
         assertClose("drawn sheet width", expected = natural * 2, actual = sheetWidthOnScreen(), tolerance = 4)
         assertEquals("the page itself must not be re-laid out", laidOut, pageSize().width)
+    }
+
+    // --- two-finger double tap -------------------------------------------------------------------
+
+    /**
+     * Two fingers tapped about the middle of the window, [taps] times, [gapMillis] apart. The fingers
+     * land a few milliseconds apart, as real ones do.
+     */
+    private fun twoFingerTaps(taps: Int, gapMillis: Long = 120L) {
+        compose.onRoot().performTouchInput {
+            repeat(taps) { index ->
+                if (index > 0) advanceEventTime(gapMillis)
+                down(0, Offset(centerX - 80f, centerY))
+                advanceEventTime(15L)
+                down(1, Offset(centerX + 80f, centerY))
+                advanceEventTime(60L)
+                up(0)
+                advanceEventTime(10L)
+                up(1)
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    /**
+     * The gesture is the page's, and nothing under the fingers acts on it: with the text tool armed a
+     * tap would open a container, and with ink on the clipboard a double tap would offer to paste.
+     */
+    @Test
+    fun twoFingersTappedTwiceUndoAndNothingUnderThemActs() {
+        setPage(style = PageStyle(hideTitle = true), hasClipboard = true, textArmed = true)
+
+        twoFingerTaps(2)
+
+        assertEquals("a two-finger double tap is one undo", 1, undone)
+        assertNull("a two-finger tap opened a text container", created)
+        compose.onNodeWithTag(PageTags.PASTE).assertDoesNotExist()
+    }
+
+    @Test
+    fun oneTwoFingerTapDoesNothing() {
+        setPage(style = PageStyle(hideTitle = true), textArmed = true)
+
+        twoFingerTaps(1)
+
+        assertEquals(0, undone)
+        assertNull("a two-finger tap opened a text container", created)
+    }
+
+    @Test
+    fun twoFingerTapsTooFarApartAreNotADoubleTap() {
+        setPage(style = PageStyle(hideTitle = true))
+
+        twoFingerTaps(2, gapMillis = 600L)
+
+        assertEquals(0, undone)
+    }
+
+    /** A pinch is not a tap, so a pinch and then a tap is not a double tap either. */
+    @Test
+    fun aPinchFollowedByATwoFingerTapIsNotAnUndo() {
+        setPage(style = PageStyle(hideTitle = true))
+
+        pinch(from = 100f, to = 300f)
+        twoFingerTaps(1)
+
+        assertEquals(0, undone)
+        assertNotNull("the pinch did not zoom", pinched)
+    }
+
+    @Test
+    fun readModeIgnoresTheTwoFingerDoubleTap() {
+        setPage(style = PageStyle(hideTitle = true), readMode = true)
+
+        twoFingerTaps(2)
+
+        assertEquals(0, undone)
     }
 
     // --- pinch to zoom ---------------------------------------------------------------------------

@@ -2200,6 +2200,7 @@ private fun PageEditor(
         zoom = zoom,
         onZoomPinched = viewModel::pinchZoom,
         onZoomCommitted = viewModel::commitZoom,
+        onTwoFingerDoubleTap = viewModel::undoCanvas,
         onTitleChange = viewModel::setTitle,
         outlines = state.outlines,
         pageRevision = state.pageRevision,
