@@ -1,6 +1,7 @@
 package com.vivenotes
 
 import android.app.UiAutomation
+import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
@@ -23,14 +24,20 @@ import androidx.test.runner.AndroidJUnitRunner
  * capture the dialog instead of the page. [finish] puts the service back. A run killed before
  * `finish` (an emulator crash, Ctrl-C) leaves autofill off. The service is also written to the
  * global setting [PAUSED_MARKER], and the next run restores that value rather than the null it finds.
+ *
+ * On the Android 12 emulator the run draws with Vulkan; see [useVulkanOnAndroid12Emulator].
  */
 class ViveNotesTestRunner : AndroidJUnitRunner() {
 
     /** The autofill service the device had before the run; null when it had none. */
     private var pausedAutofillService: String? = null
 
+    /** Whether this run switched the emulator's renderer, so [finish] puts OpenGL back. */
+    private var switchedRenderer = false
+
     @Suppress("DEPRECATION") // Screen-level wake locks are appropriate only for this test harness.
     override fun onStart() {
+        useVulkanOnAndroid12Emulator()
         pauseAutofill()
 
         val power = targetContext.getSystemService(PowerManager::class.java)
@@ -50,8 +57,32 @@ class ViveNotesTestRunner : AndroidJUnitRunner() {
     }
 
     override fun finish(resultCode: Int, results: Bundle?) {
+        restoreRenderer()
         restoreAutofill()
         super.finish(resultCode, results)
+    }
+
+    /**
+     * The Android 12 emulator renders through the host's OpenGL by default, and on that path a
+     * blurred node keeps its first frame: a blur over changing content never updates. Real Android
+     * 12 hardware and the same emulator under Vulkan both redraw it. The renderer is a system
+     * property read when this process first draws, which is after this point, so the whole run
+     * draws with Vulkan. Other apps started during the run do too. A run killed before [finish]
+     * leaves Vulkan on until the emulator restarts.
+     */
+    private fun useVulkanOnAndroid12Emulator() {
+        if (Build.HARDWARE != "ranchu" || Build.VERSION.SDK_INT != Build.VERSION_CODES.S) return
+        if (shell("getprop $HWUI_RENDERER").trim() != OPENGL) return
+        shell("setprop $HWUI_RENDERER $VULKAN")
+        switchedRenderer = true
+        Log.i(TAG, "drawing with $VULKAN for the run")
+    }
+
+    private fun restoreRenderer() {
+        if (!switchedRenderer) return
+        switchedRenderer = false
+        shell("setprop $HWUI_RENDERER $OPENGL")
+        Log.i(TAG, "restored $OPENGL")
     }
 
     private fun pauseAutofill() {
@@ -95,6 +126,11 @@ class ViveNotesTestRunner : AndroidJUnitRunner() {
 
         /** Holds the paused service until [finish] restores it. */
         const val PAUSED_MARKER = "vivenotes_paused_autofill_service"
+
+        /** The system property that picks the platform renderer, and its two values. */
+        const val HWUI_RENDERER = "debug.hwui.renderer"
+        const val OPENGL = "skiagl"
+        const val VULKAN = "skiavk"
 
         /** Well above the current ~20-minute suite, but still bounded if the runner hangs. */
         const val MAX_SUITE_DURATION_MS = 60L * 60L * 1000L
