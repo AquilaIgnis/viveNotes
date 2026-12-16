@@ -344,9 +344,9 @@ class HardwarePanelTest {
         compose.onNodeWithText("Hover or touch with the pen and press its button.").assertIsDisplayed()
     }
 
-    /** A button the app has no reading for says so, rather than looking like it worked. */
+    /** The S Pen's button arrives only in the touch state, and letting go of it is a single click. */
     @Test
-    fun aButtonOnlyInTheTouchStateIsMarkedNotRead() {
+    fun aButtonOnlyInTheTouchStateReadsAsASingleClick() {
         setPanel()
 
         compose.runOnUiThread {
@@ -358,8 +358,22 @@ class HardwarePanelTest {
             ) { "sec_e-pen" }
         }
 
-        compose.onNodeWithText("Not read by ViveNotes").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Read as Single click").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("HOVER_MOVE stylus  buttons 0x20 STYLUS_PRIMARY").assertIsDisplayed()
+    }
+
+    /** A button the app has no reading for says so, rather than looking like it worked. */
+    @Test
+    fun aSamsungPenActionWithNoButtonBitIsMarkedNotRead() {
+        setPanel()
+
+        compose.runOnUiThread {
+            // Older Samsung firmware's move-with-button-held action, which is not in the SDK.
+            probe.onPointer(7, 213, 0, MotionEvent.TOOL_TYPE_STYLUS) { "sec_e-pen" }
+        }
+
+        compose.onNodeWithText("Not read by ViveNotes").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("SPEN_MOVE(213) stylus  buttons none").assertIsDisplayed()
     }
 
     // --- the gear: learning a row's key ------------------------------------------------------------
